@@ -49,6 +49,8 @@ CREATE TABLE IF NOT EXISTS don_hang (
   ghi_chu        VARCHAR(500) NULL,
   phuong_thuc    ENUM('COD', 'BANK_TRANSFER') NOT NULL DEFAULT 'COD',
   trang_thai     ENUM('Pending', 'Processing', 'Shipped', 'Cancelled') NOT NULL DEFAULT 'Pending',
+  ma_giam_gia    VARCHAR(32) NULL,
+  so_tien_giam   INT UNSIGNED NOT NULL DEFAULT 0,
   tong_tien      INT UNSIGNED NOT NULL DEFAULT 0,
   ngay_dat       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_nguoi_dung_ngay (nguoi_dung_id, ngay_dat),
@@ -97,6 +99,21 @@ CREATE TABLE IF NOT EXISTS giao_dich_sepay (
   ngay_giao_dich  DATETIME NULL,
   ngay_nhan       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_don_hang_id (don_hang_id),
+  FOREIGN KEY (don_hang_id) REFERENCES don_hang(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS ma_giam_gia (
+  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  ma            VARCHAR(32) NOT NULL UNIQUE,
+  loai          ENUM('phan_tram', 'so_tien') NOT NULL DEFAULT 'phan_tram',
+  gia_tri       INT UNSIGNED NOT NULL,
+  giam_toi_da   INT UNSIGNED NULL,
+  don_toi_thieu INT UNSIGNED NOT NULL DEFAULT 0,
+  da_su_dung    TINYINT(1) NOT NULL DEFAULT 0,
+  don_hang_id   INT UNSIGNED NULL,
+  ngay_het_han  DATE NULL,
+  ngay_tao      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ngay_su_dung  DATETIME NULL,
   FOREIGN KEY (don_hang_id) REFERENCES don_hang(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 

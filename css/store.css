@@ -1210,6 +1210,34 @@ textarea:focus-visible {
   justify-content: center;
 }
 
+.coupon-input-row {
+  display: flex;
+  gap: 10px;
+}
+
+.coupon-input-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 14px;
+  text-transform: uppercase;
+}
+
+.coupon-msg {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+.coupon-msg.is-ok {
+  color: var(--green);
+}
+
+.coupon-msg.is-err {
+  color: var(--red);
+}
+
 @media (max-width: 860px) {
   .checkout-layout {
     grid-template-columns: 1fr;

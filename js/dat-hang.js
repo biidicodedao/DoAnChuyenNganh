@@ -1,27 +1,18 @@
-// js/dat-hang.js — Địa giới hành chính 63 tỉnh thành VN, phương thức giao hàng & thanh toán
+// js/dat-hang.js — Địa giới 63 tỉnh thành VN, phương thức giao/thanh toán & áp dụng mã giảm giá
 const selectTinh = document.querySelector('#tinh_thanh');
 const selectQuan = document.querySelector('#quan_huyen');
 const selectPhuong = document.querySelector('#phuong_xa');
 const hopGiaoHang = document.querySelector('#shipping-method-box');
-const hopVietQr = document.querySelector('#vietqr-preview-box');
 const radiosThanhToan = document.querySelectorAll('input[name="phuong_thuc"]');
 
-// 1. Hiện/ẩn hướng dẫn VietQR & highlight thẻ thanh toán được chọn
+// 1. Highlight thẻ phương thức thanh toán được chọn (không hiện QR ở trang đặt hàng)
 function capNhatThanhToan() {
-  const dangChon = document.querySelector('input[name="phuong_thuc"]:checked');
   radiosThanhToan.forEach((radio) => {
     const card = radio.closest('.pay-option');
     if (card) {
       card.classList.toggle('is-selected', radio.checked);
     }
   });
-  if (hopVietQr) {
-    if (dangChon && dangChon.value === 'BANK_TRANSFER') {
-      hopVietQr.removeAttribute('hidden');
-    } else {
-      hopVietQr.setAttribute('hidden', '');
-    }
-  }
 }
 
 radiosThanhToan.forEach((radio) => {
@@ -47,7 +38,7 @@ function capNhatGiaoHang() {
   }
 }
 
-// 3. Tải Quận/Huyện & Phường/Xã từ provinces.open-api.vn theo Tỉnh/Thành phố
+// 3. Tải Quận/Huyện & Phường/Xã từ provinces.open-api.vn
 const API_TINH = 'https://provinces.open-api.vn/api';
 let dsTinhApi = [];
 
@@ -140,5 +131,92 @@ if (selectQuan) {
   selectQuan.addEventListener('change', () => {
     const opt = selectQuan.selectedOptions[0];
     taiPhuongXa(opt?.dataset?.code || '');
+  });
+}
+
+// 4. Kiểm tra và áp dụng mã giảm giá (do Admin cấp, dùng 1 lần)
+const inputMa = document.querySelector('#ma_giam_gia_input');
+const hiddenMa = document.querySelector('#ma_giam_gia_hidden');
+const btnApDung = document.querySelector('#btn-ap-dung-ma');
+const thongBaoMa = document.querySelector('#thong-bao-ma');
+const dongGiamGia = document.querySelector('#dong-giam-gia');
+const tenMaGiam = document.querySelector('#ten-ma-giam');
+const soTienGiamText = document.querySelector('#so-tien-giam-text');
+const tongThanhToanText = document.querySelector('#tong-thanh-toan-text');
+const btnDatHang = document.querySelector('#btn-dat-hang-submit');
+const stickyBox = document.querySelector('.checkout-sticky');
+
+function formatVnd(n) {
+  return `${new Intl.NumberFormat('vi-VN').format(n)}đ`;
+}
+
+function datTrangThaiMa(msg, isOk) {
+  if (!thongBaoMa) return;
+  thongBaoMa.textContent = msg;
+  thongBaoMa.className = `coupon-msg ${isOk ? 'is-ok' : 'is-err'}`;
+  thongBaoMa.hidden = !msg;
+}
+
+function xoaMaDaApDung() {
+  const tongHang = Number(stickyBox?.dataset?.tongHang || 0);
+  if (hiddenMa) hiddenMa.value = '';
+  if (dongGiamGia) dongGiamGia.hidden = true;
+  if (tongThanhToanText) tongThanhToanText.textContent = formatVnd(tongHang);
+  if (btnDatHang) btnDatHang.textContent = `Đặt hàng (${formatVnd(tongHang)})`;
+}
+
+async function apDungMa() {
+  if (!inputMa) return;
+  const ma = inputMa.value.trim();
+  if (!ma) {
+    xoaMaDaApDung();
+    datTrangThaiMa('', false);
+    return;
+  }
+
+  const csrfToken = document.querySelector('input[name="_csrf"]')?.value
+    || document.querySelector('meta[name="csrf-token"]')?.content
+    || '';
+
+  try {
+    const res = await fetch('api/kiem-tra-ma-giam.php', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken,
+      },
+      credentials: 'same-origin',
+      body: JSON.stringify({ ma }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      xoaMaDaApDung();
+      datTrangThaiMa(data.loi || 'Mã giảm giá không hợp lệ.', false);
+      return;
+    }
+
+    if (hiddenMa) hiddenMa.value = data.ma;
+    if (inputMa) inputMa.value = data.ma;
+    if (tenMaGiam) tenMaGiam.textContent = data.ma;
+    if (soTienGiamText) soTienGiamText.textContent = `-${formatVnd(data.so_tien_giam)}`;
+    if (dongGiamGia) dongGiamGia.hidden = false;
+    if (tongThanhToanText) tongThanhToanText.textContent = formatVnd(data.tong_sau_giam);
+    if (btnDatHang) btnDatHang.textContent = `Đặt hàng (${formatVnd(data.tong_sau_giam)})`;
+    datTrangThaiMa(`Đã áp dụng mã ${data.ma} (-${formatVnd(data.so_tien_giam)}).`, true);
+  } catch {
+    xoaMaDaApDung();
+    datTrangThaiMa('Không thể kiểm tra mã lúc này, vui lòng thử lại.', false);
+  }
+}
+
+if (btnApDung) {
+  btnApDung.addEventListener('click', apDungMa);
+}
+if (inputMa) {
+  inputMa.addEventListener('input', () => {
+    if (!inputMa.value.trim()) {
+      xoaMaDaApDung();
+      datTrangThaiMa('', false);
+    }
   });
 }

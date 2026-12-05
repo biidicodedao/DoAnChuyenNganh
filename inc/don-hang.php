@@ -3,6 +3,8 @@
 
 use App\Data\KhoSanPham;
 
+require_once __DIR__ . '/ma-giam-gia.php';
+
 function luuDonHang(int $uid, array $thongTin, array $gioHang): array
 {
     if (empty($gioHang)) {
@@ -24,13 +26,27 @@ function luuDonHang(int $uid, array $thongTin, array $gioHang): array
         $tongTien += $dsSp[$spId]->gia * (int) $muc['so_luong'];
     }
 
-    $maDon = 'AURA-' . random_int(100000, 999999);
+    $maDon     = 'AURA-' . random_int(100000, 999999);
+    $maGiamRaw = trim((string) ($thongTin['ma_giam_gia'] ?? ''));
 
     $pdo->beginTransaction();
     try {
+        $maGiamDung  = null;
+        $maGiamId    = null;
+        $soTienGiam  = 0;
+        $tongThanhToan = $tongTien;
+
+        if ($maGiamRaw !== '') {
+            $kqMa          = kiemTraMaGiamGia($pdo, $maGiamRaw, $tongTien, true);
+            $maGiamDung    = $kqMa['coupon']['ma'];
+            $maGiamId      = (int) $kqMa['coupon']['id'];
+            $soTienGiam    = $kqMa['so_tien_giam'];
+            $tongThanhToan = $kqMa['tong_sau_giam'];
+        }
+
         $stDon = $pdo->prepare(
-            'INSERT INTO don_hang (ma_don, nguoi_dung_id, ho_ten, sdt, dia_chi, tinh_thanh, ghi_chu, phuong_thuc, tong_tien)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO don_hang (ma_don, nguoi_dung_id, ho_ten, sdt, dia_chi, tinh_thanh, ghi_chu, phuong_thuc, ma_giam_gia, so_tien_giam, tong_tien)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $stDon->execute([
             $maDon,
@@ -41,9 +57,23 @@ function luuDonHang(int $uid, array $thongTin, array $gioHang): array
             $thongTin['tinh_thanh'],
             $thongTin['ghi_chu'] !== '' ? $thongTin['ghi_chu'] : null,
             $thongTin['phuong_thuc'],
-            $tongTien,
+            $maGiamDung,
+            $soTienGiam,
+            $tongThanhToan,
         ]);
         $donHangId = (int) $pdo->lastInsertId();
+
+        if ($maGiamId !== null) {
+            $stDungMa = $pdo->prepare(
+                'UPDATE ma_giam_gia
+                 SET da_su_dung = 1, don_hang_id = ?, ngay_su_dung = NOW()
+                 WHERE id = ? AND da_su_dung = 0'
+            );
+            $stDungMa->execute([$donHangId, $maGiamId]);
+            if ($stDungMa->rowCount() !== 1) {
+                throw new RuntimeException('Mã giảm giá vừa được sử dụng.');
+            }
+        }
 
         $stTruKho = $pdo->prepare(
             'UPDATE san_pham SET ton_kho = ton_kho - ? WHERE id = ? AND ton_kho >= ?'

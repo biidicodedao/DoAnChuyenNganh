@@ -29,6 +29,7 @@ $du = [
     'phuong_xa'   => '',
     'ghi_chu'     => '',
     'phuong_thuc' => 'COD',
+    'ma_giam_gia' => '',
 ];
 $loi = [];
 $loiChung = '';
@@ -43,6 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'phuong_xa'   => trim(chuoi($_POST['phuong_xa'] ?? '')),
         'ghi_chu'     => trim(chuoi($_POST['ghi_chu'] ?? '')),
         'phuong_thuc' => chuoi($_POST['phuong_thuc'] ?? 'COD'),
+        'ma_giam_gia' => trim(chuoi($_POST['ma_giam_gia'] ?? '')),
     ];
 
     if (mb_strlen($du['ho_ten']) < 2 || mb_strlen($du['ho_ten']) > 100) {
@@ -83,10 +85,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$ids    = array_map(fn($m) => (int) $m['san_pham_id'], $mucGio);
-$dsSp   = $kho->timTheoDanhSachId($ids);
-$tong   = $gio->tongTien($kho);
-$qrInfo = vietQrInfo();
+$ids  = array_map(fn($m) => (int) $m['san_pham_id'], $mucGio);
+$dsSp = $kho->timTheoDanhSachId($ids);
+$tong = $gio->tongTien($kho);
 
 $tieuDe  = 'Thanh toán đơn hàng';
 $trang   = 'gio-hang';
@@ -108,6 +109,7 @@ require __DIR__ . '/inc/header.php';
   <div class="checkout-layout">
     <form id="checkout-form" class="checkout-left" method="post" action="dat-hang.php" novalidate>
       <?= csrfField() ?>
+      <input type="hidden" name="ma_giam_gia" id="ma_giam_gia_hidden" value="<?= e($du['ma_giam_gia']) ?>">
 
       <section class="checkout-card">
         <h2 class="checkout-card-title">Thông tin giao hàng</h2>
@@ -195,20 +197,9 @@ require __DIR__ . '/inc/header.php';
             <input type="radio" name="phuong_thuc" value="BANK_TRANSFER" <?= $du['phuong_thuc'] === 'BANK_TRANSFER' ? 'checked' : '' ?>>
             <div>
               <strong>Chuyển khoản qua ngân hàng (VietQR · Tự động xác nhận)</strong>
-              <p class="pay-sub">Quét mã VietQR sau khi tạo đơn, hệ thống tự động duyệt đơn ngay khi nhận tiền.</p>
+              <p class="pay-sub">Bấm Đặt hàng để hiển thị mã VietQR riêng theo đơn hàng.</p>
             </div>
           </label>
-        </div>
-
-        <div class="vietqr-box" id="vietqr-preview-box" <?= $du['phuong_thuc'] === 'BANK_TRANSFER' ? '' : 'hidden' ?>>
-          <h3>Thông tin tài khoản nhận chuyển khoản</h3>
-          <p class="vietqr-sub">Mã VietQR kèm <strong>mã đơn hàng riêng</strong> sẽ được tạo ngay sau khi bạn bấm <strong>Đặt hàng</strong>. Vui lòng không chuyển khoản trước khi tạo đơn.</p>
-          <div class="vietqr-meta">
-            <div><span>Ngân hàng:</span><strong><?= e($qrInfo['bank']) ?></strong></div>
-            <div><span>Số tài khoản:</span><strong><?= e($qrInfo['account']) ?></strong></div>
-            <div><span>Chủ tài khoản:</span><strong><?= e($qrInfo['name']) ?></strong></div>
-            <div><span>Số tiền dự kiến:</span><strong><?= vnd($tong) ?></strong></div>
-          </div>
         </div>
       </section>
     </form>
@@ -234,7 +225,16 @@ require __DIR__ . '/inc/header.php';
         </div>
       </section>
 
-      <section class="checkout-card checkout-sticky">
+      <section class="checkout-card">
+        <h2 class="checkout-card-title">Mã giảm giá</h2>
+        <div class="coupon-input-row">
+          <input id="ma_giam_gia_input" type="text" value="<?= e($du['ma_giam_gia']) ?>" placeholder="Nhập mã giảm giá (nếu có)" maxlength="32">
+          <button type="button" id="btn-ap-dung-ma" class="secondary-button">Áp dụng</button>
+        </div>
+        <p id="thong-bao-ma" class="coupon-msg" hidden></p>
+      </section>
+
+      <section class="checkout-card checkout-sticky" data-tong-hang="<?= (int) $tong ?>">
         <h2 class="checkout-card-title">Tóm tắt đơn hàng</h2>
         <div class="summary-row">
           <span>Tổng tiền hàng</span>
@@ -244,12 +244,16 @@ require __DIR__ . '/inc/header.php';
           <span>Phí vận chuyển</span>
           <strong>Miễn phí</strong>
         </div>
+        <div class="summary-row" id="dong-giam-gia" hidden>
+          <span>Giảm giá (<span id="ten-ma-giam"></span>)</span>
+          <strong id="so-tien-giam-text">-0đ</strong>
+        </div>
         <div class="summary-row summary-total">
           <span>Tổng thanh toán</span>
-          <strong><?= vnd($tong) ?></strong>
+          <strong id="tong-thanh-toan-text"><?= vnd($tong) ?></strong>
         </div>
 
-        <button type="submit" form="checkout-form" class="primary-button checkout-submit">
+        <button type="submit" form="checkout-form" id="btn-dat-hang-submit" class="primary-button checkout-submit">
           Đặt hàng (<?= vnd($tong) ?>)
         </button>
       </section>

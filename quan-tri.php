@@ -1,10 +1,11 @@
 <?php
 // quan-tri.php — Trang quản trị AURA ADMIN (yêu cầu quyền quan_tri): tổng quan, sản phẩm phân trang, đơn hàng, liên hệ
 require __DIR__ . '/inc/config.php';
+require __DIR__ . '/inc/ma-giam-gia.php';
 
 $nd  = yeuCauQuyen('quan_tri');
 $tab = chuoi($_GET['tab'] ?? 'san-pham');
-if (!in_array($tab, ['san-pham', 'don-hang', 'lien-he'], true)) {
+if (!in_array($tab, ['san-pham', 'don-hang', 'lien-he', 'ma-giam-gia'], true)) {
     $tab = 'san-pham';
 }
 
@@ -20,6 +21,59 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && chuoi($_POST['hanh_dong'] ?? '') ==
         $_SESSION['flash'] = "Đã cập nhật trạng thái đơn #$donId thành $trangThai.";
     }
     header('Location: quan-tri.php?tab=don-hang');
+    exit;
+}
+
+// Tạo mã giảm giá mới (dùng 1 lần)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && chuoi($_POST['hanh_dong'] ?? '') === 'tao_ma_giam') {
+    $maInput    = chuanHoaMaGiamGia(chuoi($_POST['ma'] ?? ''));
+    $ma         = $maInput !== '' ? $maInput : taoMaGiamGiaNgauNhien();
+    $loai       = chuoi($_POST['loai'] ?? 'phan_tram');
+    $giaTri     = filter_var(chuoi($_POST['gia_tri'] ?? ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $giamToiDa  = filter_var(chuoi($_POST['giam_toi_da'] ?? ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1000]]);
+    $donToiThieu = filter_var(chuoi($_POST['don_toi_thieu'] ?? '0'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'default' => 0]]);
+    $ngayHetHan = trim(chuoi($_POST['ngay_het_han'] ?? ''));
+
+    if (!preg_match('/^[A-Z0-9_-]{3,32}$/', $ma)) {
+        $_SESSION['flash'] = 'Mã giảm giá chỉ gồm chữ in hoa, số, dấu - hoặc _ (3–32 ký tự).';
+    } elseif (!in_array($loai, ['phan_tram', 'so_tien'], true)) {
+        $_SESSION['flash'] = 'Loại giảm giá không hợp lệ.';
+    } elseif ($giaTri === false || ($loai === 'phan_tram' && $giaTri > 100)) {
+        $_SESSION['flash'] = $loai === 'phan_tram' ? 'Phần trăm giảm phải từ 1 đến 100.' : 'Số tiền giảm phải lớn hơn 0.';
+    } else {
+        try {
+            $st = db()->prepare(
+                'INSERT INTO ma_giam_gia (ma, loai, gia_tri, giam_toi_da, don_toi_thieu, ngay_het_han)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $st->execute([
+                $ma,
+                $loai,
+                $giaTri,
+                ($loai === 'phan_tram' && $giamToiDa !== false) ? $giamToiDa : null,
+                $donToiThieu,
+                $ngayHetHan !== '' ? $ngayHetHan : null,
+            ]);
+            $_SESSION['flash'] = "Đã tạo mã giảm giá $ma (chỉ dùng 1 lần).";
+        } catch (PDOException $e) {
+            $_SESSION['flash'] = 'Mã giảm giá này đã tồn tại, hãy chọn mã khác.';
+        }
+    }
+    header('Location: quan-tri.php?tab=ma-giam-gia');
+    exit;
+}
+
+// Xóa mã giảm giá chưa sử dụng
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && chuoi($_POST['hanh_dong'] ?? '') === 'xoa_ma_giam') {
+    $maId = filter_var(chuoi($_POST['ma_id'] ?? ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($maId !== false) {
+        $st = db()->prepare('DELETE FROM ma_giam_gia WHERE id = ? AND da_su_dung = 0');
+        $st->execute([$maId]);
+        $_SESSION['flash'] = $st->rowCount() === 1
+            ? 'Đã xóa mã giảm giá.'
+            : 'Không thể xóa mã đã được sử dụng.';
+    }
+    header('Location: quan-tri.php?tab=ma-giam-gia');
     exit;
 }
 
@@ -59,6 +113,15 @@ $dsDon = $pdo->query(
 // Danh sách liên hệ mới nhất trước
 $dsLh = $pdo->query('SELECT * FROM lien_he ORDER BY ngay_gui DESC, id DESC')->fetchAll();
 
+// Danh sách mã giảm giá
+$dsMaGiam = $pdo->query(
+    'SELECT mg.*, dh.ma_don
+     FROM ma_giam_gia mg
+     LEFT JOIN don_hang dh ON dh.id = mg.don_hang_id
+     ORDER BY mg.id DESC'
+)->fetchAll();
+$tongMaGiam = count($dsMaGiam);
+
 $tieuDe   = 'Quản trị';
 $trang    = 'quan-tri';
 $extraCss = 'css/admin.css';
@@ -95,6 +158,7 @@ require __DIR__ . '/inc/header.php';
   <nav class="admin-tabs" aria-label="Mục quản trị">
     <a href="quan-tri.php?tab=san-pham" class="<?= $tab === 'san-pham' ? 'active' : '' ?>">Sản phẩm (<?= $tongSp ?>)</a>
     <a href="quan-tri.php?tab=don-hang" class="<?= $tab === 'don-hang' ? 'active' : '' ?>">Đơn hàng (<?= $tongDon ?>)</a>
+    <a href="quan-tri.php?tab=ma-giam-gia" class="<?= $tab === 'ma-giam-gia' ? 'active' : '' ?>">Mã giảm giá (<?= $tongMaGiam ?>)</a>
     <a href="quan-tri.php?tab=lien-he" class="<?= $tab === 'lien-he' ? 'active' : '' ?>">Liên hệ (<?= $tongLh ?>)</a>
   </nav>
 
@@ -127,7 +191,106 @@ require __DIR__ . '/inc/header.php';
                     <span class="badge badge-red">Hết hàng (0)</span>
                   <?php elseif ((int) $sp['ton_kho'] <= 10): ?>
                     <span class="badge badge-amber">Sắp hết (<?= (int) $sp['ton_kho'] ?>)</span>
+                  <?php elseif ($tab === 'ma-giam-gia'): ?>
+    <section class="admin-card">
+      <h2>Tạo mã giảm giá mới (dùng 1 lần)</h2>
+      <form class="coupon-admin-form" method="post" action="quan-tri.php?tab=ma-giam-gia">
+        <?= csrfField() ?>
+        <input type="hidden" name="hanh_dong" value="tao_ma_giam">
+        <div class="checkout-row-2">
+          <div class="form-field">
+            <label for="mg-ma">Mã giảm giá (để trống để tự sinh)</label>
+            <input id="mg-ma" type="text" name="ma" placeholder="VD: VIP2026 hoặc để trống" maxlength="32">
+          </div>
+          <div class="form-field">
+            <label for="mg-loai">Loại giảm</label>
+            <select id="mg-loai" name="loai">
+              <option value="phan_tram">Theo phần trăm (%)</option>
+              <option value="so_tien">Số tiền cố định (VNĐ)</option>
+            </select>
+          </div>
+        </div>
+        <div class="checkout-row-2">
+          <div class="form-field">
+            <label for="mg-giatri">Giá trị giảm (% hoặc VNĐ) *</label>
+            <input id="mg-giatri" type="number" name="gia_tri" min="1" placeholder="VD: 10 (cho 10%) hoặc 50000" required>
+          </div>
+          <div class="form-field">
+            <label for="mg-toida">Giảm tối đa (VNĐ, nếu giảm %)</label>
+            <input id="mg-toida" type="number" name="giam_toi_da" min="1000" step="1000" placeholder="Tùy chọn, VD: 100000">
+          </div>
+        </div>
+        <div class="checkout-row-2">
+          <div class="form-field">
+            <label for="mg-toithieu">Đơn hàng tối thiểu (VNĐ)</label>
+            <input id="mg-toithieu" type="number" name="don_toi_thieu" min="0" step="1000" value="0">
+          </div>
+          <div class="form-field">
+            <label for="mg-hethan">Hạn sử dụng (tùy chọn)</label>
+            <input id="mg-hethan" type="date" name="ngay_het_han">
+          </div>
+        </div>
+        <button type="submit" class="primary-button">+ Tạo mã giảm giá</button>
+      </form>
+    </section>
+
+    <section class="admin-card">
+      <h2>Danh sách mã giảm giá</h2>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Mức giảm</th>
+              <th>Đơn tối thiểu</th>
+              <th>Hạn dùng</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php if (empty($dsMaGiam)): ?>
+              <tr><td colspan="6">Chưa có mã giảm giá nào.</td></tr>
+            <?php endif; ?>
+            <?php foreach ($dsMaGiam as $mg): ?>
+              <tr>
+                <td><strong><?= e($mg['ma']) ?></strong></td>
+                <td>
+                  <?php if ($mg['loai'] === 'phan_tram'): ?>
+                    <?= (int) $mg['gia_tri'] ?>%<?= !empty($mg['giam_toi_da']) ? ' (tối đa ' . vnd((int) $mg['giam_toi_da']) . ')' : '' ?>
                   <?php else: ?>
+                    <?= vnd((int) $mg['gia_tri']) ?>
+                  <?php endif; ?>
+                </td>
+                <td><?= vnd((int) $mg['don_toi_thieu']) ?></td>
+                <td><?= !empty($mg['ngay_het_han']) ? e($mg['ngay_het_han']) : 'Không giới hạn' ?></td>
+                <td>
+                  <?php if ((int) $mg['da_su_dung'] === 1): ?>
+                    <span class="badge badge-red">Đã dùng<?= !empty($mg['ma_don']) ? ' (#' . e($mg['ma_don']) . ')' : '' ?></span>
+                  <?php else: ?>
+                    <span class="badge badge-green">Chưa dùng</span>
+                  <?php endif; ?>
+                </td>
+                <td>
+                  <?php if ((int) $mg['da_su_dung'] === 0): ?>
+                    <form class="inline-form" method="post" action="quan-tri.php?tab=ma-giam-gia">
+                      <?= csrfField() ?>
+                      <input type="hidden" name="hanh_dong" value="xoa_ma_giam">
+                      <input type="hidden" name="ma_id" value="<?= (int) $mg['id'] ?>">
+                      <button type="submit" class="btn-sm">Xóa</button>
+                    </form>
+                  <?php else: ?>
+                    —
+                  <?php endif; ?>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  <?php else: ?>
                     <span class="badge badge-green"><?= (int) $sp['ton_kho'] ?></span>
                   <?php endif; ?>
                 </td>
@@ -202,6 +365,105 @@ require __DIR__ . '/inc/header.php';
       </div>
     </section>
 
+  <?php elseif ($tab === 'ma-giam-gia'): ?>
+    <section class="admin-card">
+      <h2>Tạo mã giảm giá mới (dùng 1 lần)</h2>
+      <form class="coupon-admin-form" method="post" action="quan-tri.php?tab=ma-giam-gia">
+        <?= csrfField() ?>
+        <input type="hidden" name="hanh_dong" value="tao_ma_giam">
+        <div class="checkout-row-2">
+          <div class="form-field">
+            <label for="mg-ma">Mã giảm giá (để trống để tự sinh)</label>
+            <input id="mg-ma" type="text" name="ma" placeholder="VD: VIP2026 hoặc để trống" maxlength="32">
+          </div>
+          <div class="form-field">
+            <label for="mg-loai">Loại giảm</label>
+            <select id="mg-loai" name="loai">
+              <option value="phan_tram">Theo phần trăm (%)</option>
+              <option value="so_tien">Số tiền cố định (VNĐ)</option>
+            </select>
+          </div>
+        </div>
+        <div class="checkout-row-2">
+          <div class="form-field">
+            <label for="mg-giatri">Giá trị giảm (% hoặc VNĐ) *</label>
+            <input id="mg-giatri" type="number" name="gia_tri" min="1" placeholder="VD: 10 (cho 10%) hoặc 50000" required>
+          </div>
+          <div class="form-field">
+            <label for="mg-toida">Giảm tối đa (VNĐ, nếu giảm %)</label>
+            <input id="mg-toida" type="number" name="giam_toi_da" min="1000" step="1000" placeholder="Tùy chọn, VD: 100000">
+          </div>
+        </div>
+        <div class="checkout-row-2">
+          <div class="form-field">
+            <label for="mg-toithieu">Đơn hàng tối thiểu (VNĐ)</label>
+            <input id="mg-toithieu" type="number" name="don_toi_thieu" min="0" step="1000" value="0">
+          </div>
+          <div class="form-field">
+            <label for="mg-hethan">Hạn sử dụng (tùy chọn)</label>
+            <input id="mg-hethan" type="date" name="ngay_het_han">
+          </div>
+        </div>
+        <button type="submit" class="primary-button">+ Tạo mã giảm giá</button>
+      </form>
+    </section>
+
+    <section class="admin-card">
+      <h2>Danh sách mã giảm giá</h2>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Mức giảm</th>
+              <th>Đơn tối thiểu</th>
+              <th>Hạn dùng</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php if (empty($dsMaGiam)): ?>
+              <tr><td colspan="6">Chưa có mã giảm giá nào.</td></tr>
+            <?php endif; ?>
+            <?php foreach ($dsMaGiam as $mg): ?>
+              <tr>
+                <td><strong><?= e($mg['ma']) ?></strong></td>
+                <td>
+                  <?php if ($mg['loai'] === 'phan_tram'): ?>
+                    <?= (int) $mg['gia_tri'] ?>%<?= !empty($mg['giam_toi_da']) ? ' (tối đa ' . vnd((int) $mg['giam_toi_da']) . ')' : '' ?>
+                  <?php else: ?>
+                    <?= vnd((int) $mg['gia_tri']) ?>
+                  <?php endif; ?>
+                </td>
+                <td><?= vnd((int) $mg['don_toi_thieu']) ?></td>
+                <td><?= !empty($mg['ngay_het_han']) ? e($mg['ngay_het_han']) : 'Không giới hạn' ?></td>
+                <td>
+                  <?php if ((int) $mg['da_su_dung'] === 1): ?>
+                    <span class="badge badge-red">Đã dùng<?= !empty($mg['ma_don']) ? ' (#' . e($mg['ma_don']) . ')' : '' ?></span>
+                  <?php else: ?>
+                    <span class="badge badge-green">Chưa dùng</span>
+                  <?php endif; ?>
+                </td>
+                <td>
+                  <?php if ((int) $mg['da_su_dung'] === 0): ?>
+                    <form class="inline-form" method="post" action="quan-tri.php?tab=ma-giam-gia">
+                      <?= csrfField() ?>
+                      <input type="hidden" name="hanh_dong" value="xoa_ma_giam">
+                      <input type="hidden" name="ma_id" value="<?= (int) $mg['id'] ?>">
+                      <button type="submit" class="btn-sm">Xóa</button>
+                    </form>
+                  <?php else: ?>
+                    —
+                  <?php endif; ?>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
   <?php else: ?>
     <section class="admin-card">
       <h2>Liên hệ đã nhận (mới nhất trước)</h2>
@@ -226,7 +488,106 @@ require __DIR__ . '/inc/header.php';
                     <a href="uploads/<?= e($lh['anh']) ?>" target="_blank" rel="noopener">
                       <img class="contact-thumb" src="uploads/<?= e($lh['anh']) ?>" alt="Ảnh đính kèm liên hệ">
                     </a>
+                  <?php elseif ($tab === 'ma-giam-gia'): ?>
+    <section class="admin-card">
+      <h2>Tạo mã giảm giá mới (dùng 1 lần)</h2>
+      <form class="coupon-admin-form" method="post" action="quan-tri.php?tab=ma-giam-gia">
+        <?= csrfField() ?>
+        <input type="hidden" name="hanh_dong" value="tao_ma_giam">
+        <div class="checkout-row-2">
+          <div class="form-field">
+            <label for="mg-ma">Mã giảm giá (để trống để tự sinh)</label>
+            <input id="mg-ma" type="text" name="ma" placeholder="VD: VIP2026 hoặc để trống" maxlength="32">
+          </div>
+          <div class="form-field">
+            <label for="mg-loai">Loại giảm</label>
+            <select id="mg-loai" name="loai">
+              <option value="phan_tram">Theo phần trăm (%)</option>
+              <option value="so_tien">Số tiền cố định (VNĐ)</option>
+            </select>
+          </div>
+        </div>
+        <div class="checkout-row-2">
+          <div class="form-field">
+            <label for="mg-giatri">Giá trị giảm (% hoặc VNĐ) *</label>
+            <input id="mg-giatri" type="number" name="gia_tri" min="1" placeholder="VD: 10 (cho 10%) hoặc 50000" required>
+          </div>
+          <div class="form-field">
+            <label for="mg-toida">Giảm tối đa (VNĐ, nếu giảm %)</label>
+            <input id="mg-toida" type="number" name="giam_toi_da" min="1000" step="1000" placeholder="Tùy chọn, VD: 100000">
+          </div>
+        </div>
+        <div class="checkout-row-2">
+          <div class="form-field">
+            <label for="mg-toithieu">Đơn hàng tối thiểu (VNĐ)</label>
+            <input id="mg-toithieu" type="number" name="don_toi_thieu" min="0" step="1000" value="0">
+          </div>
+          <div class="form-field">
+            <label for="mg-hethan">Hạn sử dụng (tùy chọn)</label>
+            <input id="mg-hethan" type="date" name="ngay_het_han">
+          </div>
+        </div>
+        <button type="submit" class="primary-button">+ Tạo mã giảm giá</button>
+      </form>
+    </section>
+
+    <section class="admin-card">
+      <h2>Danh sách mã giảm giá</h2>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Mức giảm</th>
+              <th>Đơn tối thiểu</th>
+              <th>Hạn dùng</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php if (empty($dsMaGiam)): ?>
+              <tr><td colspan="6">Chưa có mã giảm giá nào.</td></tr>
+            <?php endif; ?>
+            <?php foreach ($dsMaGiam as $mg): ?>
+              <tr>
+                <td><strong><?= e($mg['ma']) ?></strong></td>
+                <td>
+                  <?php if ($mg['loai'] === 'phan_tram'): ?>
+                    <?= (int) $mg['gia_tri'] ?>%<?= !empty($mg['giam_toi_da']) ? ' (tối đa ' . vnd((int) $mg['giam_toi_da']) . ')' : '' ?>
                   <?php else: ?>
+                    <?= vnd((int) $mg['gia_tri']) ?>
+                  <?php endif; ?>
+                </td>
+                <td><?= vnd((int) $mg['don_toi_thieu']) ?></td>
+                <td><?= !empty($mg['ngay_het_han']) ? e($mg['ngay_het_han']) : 'Không giới hạn' ?></td>
+                <td>
+                  <?php if ((int) $mg['da_su_dung'] === 1): ?>
+                    <span class="badge badge-red">Đã dùng<?= !empty($mg['ma_don']) ? ' (#' . e($mg['ma_don']) . ')' : '' ?></span>
+                  <?php else: ?>
+                    <span class="badge badge-green">Chưa dùng</span>
+                  <?php endif; ?>
+                </td>
+                <td>
+                  <?php if ((int) $mg['da_su_dung'] === 0): ?>
+                    <form class="inline-form" method="post" action="quan-tri.php?tab=ma-giam-gia">
+                      <?= csrfField() ?>
+                      <input type="hidden" name="hanh_dong" value="xoa_ma_giam">
+                      <input type="hidden" name="ma_id" value="<?= (int) $mg['id'] ?>">
+                      <button type="submit" class="btn-sm">Xóa</button>
+                    </form>
+                  <?php else: ?>
+                    —
+                  <?php endif; ?>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  <?php else: ?>
                     —
                   <?php endif; ?>
                 </td>
