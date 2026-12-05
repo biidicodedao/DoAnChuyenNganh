@@ -1,0 +1,10 @@
+# Không đưa lên GitHub
+.env
+vendor/
+node_modules/
+/logs/*.log
+/uploads/*
+!/uploads/.htaccess
+!/uploads/.gitkeep
+/storage/*
+!/storage/.htaccess

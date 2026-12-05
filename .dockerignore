@@ -1,0 +1,12 @@
+.git
+.env
+vendor
+node_modules
+logs/*.log
+uploads/*
+!uploads/.htaccess
+!uploads/.gitkeep
+*.docx
+tests
+phpunit.xml
+api.http
