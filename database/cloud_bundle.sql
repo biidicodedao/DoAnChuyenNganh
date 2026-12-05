@@ -85,6 +85,21 @@ CREATE TABLE IF NOT EXISTS dang_nhap_sai (
   INDEX idx_email_thoi_gian (email, thoi_gian)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS giao_dich_sepay (
+  id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  sepay_id        BIGINT UNSIGNED NOT NULL UNIQUE,
+  don_hang_id     INT UNSIGNED NULL,
+  ma_don          VARCHAR(20) NULL,
+  cong_thanh_toan VARCHAR(50) NULL,
+  so_tien         INT UNSIGNED NOT NULL DEFAULT 0,
+  noi_dung        TEXT NULL,
+  ma_tham_chieu   VARCHAR(100) NULL,
+  ngay_giao_dich  DATETIME NULL,
+  ngay_nhan       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_don_hang_id (don_hang_id),
+  FOREIGN KEY (don_hang_id) REFERENCES don_hang(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
 INSERT IGNORE INTO danh_muc (id, ten, slug) VALUES
   (1, 'Áo thun',  'ao-thun'),
   (2, 'Quần',     'quan'),

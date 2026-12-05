@@ -54,8 +54,8 @@ if (time() - ($_SESSION['hoat_dong'] ?? time()) > 30 * 60) {
 }
 $_SESSION['hoat_dong'] = time();
 
-// Kiểm tra mã CSRF tập trung cho mọi request POST
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrfHopLe()) {
+// Kiểm tra mã CSRF tập trung cho mọi request POST (trừ webhook bên ngoài có xác thực riêng)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !defined('BO_QUA_CSRF') && !csrfHopLe()) {
     ghiLogBaoMat('csrf_sai', ['trang' => $_SERVER['REQUEST_URI'] ?? '']);
     $loi = 'Trang đã hết hạn, hãy tải lại trang rồi gửi lại';
     if (str_contains($_SERVER['CONTENT_TYPE'] ?? '', 'json')) {

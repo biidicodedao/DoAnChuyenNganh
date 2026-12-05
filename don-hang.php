@@ -42,6 +42,9 @@ $dsDon = $stDs->fetchAll();
 
 $tieuDe = 'Đơn hàng của tôi';
 $trang  = 'don-hang';
+if ($chiTietDon !== null && $chiTietDon['phuong_thuc'] === 'BANK_TRANSFER' && $chiTietDon['trang_thai'] === 'Pending') {
+    $extraJs = 'js/don-hang.js';
+}
 require __DIR__ . '/inc/header.php';
 ?>
 <main class="page-container">
@@ -86,15 +89,15 @@ require __DIR__ . '/inc/header.php';
       </div>
       <p class="inline-note"><a class="secondary-button" href="don-hang.php">← Quay lại danh sách đơn hàng</a></p>
 
-      <?php if ($chiTietDon['phuong_thuc'] === 'BANK_TRANSFER' && $chiTietDon['trang_thai'] !== 'Cancelled'): ?>
+      <?php if ($chiTietDon['phuong_thuc'] === 'BANK_TRANSFER' && $chiTietDon['trang_thai'] === 'Pending'): ?>
         <?php
           $qrInfo    = vietQrInfo();
           $noiDungCk = $chiTietDon['ma_don'] . ' ' . $chiTietDon['sdt'];
           $qrOrderUrl = vietQrUrl((int) $chiTietDon['tong_tien'], $noiDungCk);
         ?>
-        <div class="vietqr-box">
-          <h3>Quét mã VietQR để thanh toán trước</h3>
-          <p class="vietqr-sub">Mở ứng dụng Ngân hàng trên điện thoại và quét mã bên dưới (đã điền sẵn số tiền &amp; nội dung chuyển khoản).</p>
+        <div class="vietqr-box" id="vietqr-cho-thanh-toan" data-don-hang-id="<?= (int) $chiTietDon['id'] ?>">
+          <h3>Quét mã VietQR để thanh toán tự động</h3>
+          <p class="vietqr-sub">Mở ứng dụng Ngân hàng trên điện thoại và quét mã bên dưới (giữ nguyên nội dung chuyển khoản để hệ thống tự duyệt).</p>
           <img class="vietqr-img" src="<?= e($qrOrderUrl) ?>" alt="Mã VietQR thanh toán đơn <?= e($chiTietDon['ma_don']) ?>" width="220" height="260">
           <div class="vietqr-meta">
             <div><span>Ngân hàng:</span><strong><?= e($qrInfo['bank']) ?></strong></div>
@@ -103,6 +106,11 @@ require __DIR__ . '/inc/header.php';
             <div><span>Số tiền:</span><strong><?= vnd((int) $chiTietDon['tong_tien']) ?></strong></div>
             <div><span>Nội dung CK:</span><strong><?= e($noiDungCk) ?></strong></div>
           </div>
+          <p class="inline-note" id="trang-thai-qr">Đang chờ hệ thống nhận tiền từ ngân hàng...</p>
+        </div>
+      <?php elseif ($chiTietDon['phuong_thuc'] === 'BANK_TRANSFER' && in_array($chiTietDon['trang_thai'], ['Processing', 'Shipped'], true)): ?>
+        <div class="alert-success" role="status">
+          Đã xác nhận thanh toán chuyển khoản. Trạng thái đơn hàng: <strong><?= e($chiTietDon['trang_thai']) ?></strong>.
         </div>
       <?php endif; ?>
     </section>
