@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && chuoi($_POST['hanh_dong'] ?? '') ==
     if ($donId !== false && in_array($trangThai, $choPhep, true)) {
         $st = db()->prepare('UPDATE don_hang SET trang_thai = ? WHERE id = ?');
         $st->execute([$trangThai, $donId]);
-        $_SESSION['flash'] = "Đã cập nhật trạng thái đơn #$donId thành $trangThai.";
+        $_SESSION['flash'] = "Đã cập nhật trạng thái đơn #$donId thành " . nhanTrangThaiDon($trangThai) . '.';
     }
     header('Location: quan-tri.php?tab=don-hang');
     exit;
@@ -343,7 +343,12 @@ require __DIR__ . '/inc/header.php';
                 <td><?= e($don['ngay_dat']) ?></td>
                 <td><?= (int) $don['tong_mon'] ?></td>
                 <td><strong><?= vnd((int) $don['tong_tien']) ?></strong></td>
-                <td><span class="badge badge-amber"><?= e($don['trang_thai']) ?></span></td>
+                <td>
+                  <?php
+                    $clsDon = in_array($don['trang_thai'], ['Processing', 'Shipped'], true) ? 'badge-green' : ($don['trang_thai'] === 'Cancelled' ? 'badge-red' : 'badge-amber');
+                  ?>
+                  <span class="badge <?= $clsDon ?>"><?= e(nhanTrangThaiDon($don['trang_thai'], $don['phuong_thuc'])) ?></span>
+                </td>
                 <td>
                   <form class="inline-form" method="post" action="quan-tri.php?tab=don-hang">
                     <?= csrfField() ?>
@@ -352,7 +357,7 @@ require __DIR__ . '/inc/header.php';
                     <label class="sr-only" for="st-<?= (int) $don['id'] ?>">Trạng thái</label>
                     <select id="st-<?= (int) $don['id'] ?>" name="trang_thai">
                       <?php foreach (['Pending', 'Processing', 'Shipped', 'Cancelled'] as $tt): ?>
-                        <option value="<?= $tt ?>" <?= $don['trang_thai'] === $tt ? 'selected' : '' ?>><?= $tt ?></option>
+                        <option value="<?= $tt ?>" <?= $don['trang_thai'] === $tt ? 'selected' : '' ?>><?= e(nhanTrangThaiDon($tt)) ?></option>
                       <?php endforeach; ?>
                     </select>
                     <button type="submit" class="btn-sm">Lưu</button>

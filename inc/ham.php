@@ -117,3 +117,23 @@ function taiAnhAnToan(array $file, string $thuMucDich): array
     }
     return [$tenTep, null];
 }
+
+function nhanTrangThaiDon(string $trangThai, string $phuongThuc = ''): string
+{
+    return match ($trangThai) {
+        'Pending'    => $phuongThuc === 'BANK_TRANSFER' ? 'Chờ thanh toán' : 'Chờ xác nhận',
+        'Processing' => $phuongThuc === 'BANK_TRANSFER' ? 'Đã thanh toán · Đang xử lý' : 'Đang xử lý',
+        'Shipped'    => 'Đã giao hàng',
+        'Cancelled'  => 'Đã hủy',
+        default      => $trangThai,
+    };
+}
+
+function nhanPhuongThucThanhToan(string $phuongThuc): string
+{
+    return match ($phuongThuc) {
+        'COD'           => 'Thanh toán khi nhận hàng (COD)',
+        'BANK_TRANSFER' => 'Chuyển khoản ngân hàng (VietQR)',
+        default         => $phuongThuc,
+    };
+}

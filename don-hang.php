@@ -61,7 +61,7 @@ require __DIR__ . '/inc/header.php';
       <p class="inline-note">
         Người nhận: <strong><?= e($chiTietDon['ho_ten']) ?></strong> · SĐT: <?= e($chiTietDon['sdt']) ?> ·
         Địa chỉ: <?= e($chiTietDon['dia_chi']) ?>, <?= e($chiTietDon['tinh_thanh']) ?> ·
-        Trạng thái: <strong><?= e($chiTietDon['trang_thai']) ?></strong>
+        Trạng thái: <strong><?= e(nhanTrangThaiDon($chiTietDon['trang_thai'], $chiTietDon['phuong_thuc'])) ?></strong>
       </p>
       <div class="table-scroll">
         <table class="data-table">
@@ -110,7 +110,7 @@ require __DIR__ . '/inc/header.php';
         </div>
       <?php elseif ($chiTietDon['phuong_thuc'] === 'BANK_TRANSFER' && in_array($chiTietDon['trang_thai'], ['Processing', 'Shipped'], true)): ?>
         <div class="alert-success" role="status">
-          Đã xác nhận thanh toán chuyển khoản. Trạng thái đơn hàng: <strong><?= e($chiTietDon['trang_thai']) ?></strong>.
+          Đã xác nhận thanh toán chuyển khoản. Trạng thái đơn hàng: <strong><?= e(nhanTrangThaiDon($chiTietDon['trang_thai'], $chiTietDon['phuong_thuc'])) ?></strong>.
         </div>
       <?php endif; ?>
     </section>
@@ -141,12 +141,12 @@ require __DIR__ . '/inc/header.php';
               <td><strong>#<?= e($don['ma_don']) ?></strong></td>
               <td><?= e($don['ngay_dat']) ?></td>
               <td><?= (int) $don['tong_mon'] ?></td>
-              <td><?= e($don['phuong_thuc']) ?></td>
+              <td><?= e(nhanPhuongThucThanhToan($don['phuong_thuc'])) ?></td>
               <td>
                 <?php
-                  $cls = $don['trang_thai'] === 'Shipped' ? 'badge-green' : ($don['trang_thai'] === 'Cancelled' ? 'badge-red' : 'badge-amber');
+                  $cls = in_array($don['trang_thai'], ['Processing', 'Shipped'], true) ? 'badge-green' : ($don['trang_thai'] === 'Cancelled' ? 'badge-red' : 'badge-amber');
                 ?>
-                <span class="badge <?= $cls ?>"><?= e($don['trang_thai']) ?></span>
+                <span class="badge <?= $cls ?>"><?= e(nhanTrangThaiDon($don['trang_thai'], $don['phuong_thuc'])) ?></span>
               </td>
               <td><strong><?= vnd((int) $don['tong_tien']) ?></strong></td>
               <td><a class="secondary-button" href="don-hang.php?id=<?= (int) $don['id'] ?>">Xem</a></td>
