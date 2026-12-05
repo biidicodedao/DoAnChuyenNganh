@@ -26,6 +26,7 @@ header(
     . "font-src 'self' https://fonts.gstatic.com; "
     . "img-src 'self' data: https://images.unsplash.com https://img.vietqr.io; "
     . "script-src 'self'; "
+    . "connect-src 'self' https://provinces.open-api.vn; "
     . "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 );
 header('X-Content-Type-Options: nosniff');
