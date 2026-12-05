@@ -997,8 +997,15 @@ textarea:focus-visible {
 .summary-row {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
   margin-bottom: 12px;
   font-size: 14px;
+}
+
+.summary-row strong {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .auth-card,

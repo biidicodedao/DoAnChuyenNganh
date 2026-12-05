@@ -68,7 +68,6 @@ $ids  = array_map(fn($m) => (int) $m['san_pham_id'], $mucGio);
 $dsSp = $kho->timTheoDanhSachId($ids);
 $tong = $gio->tongTien($kho);
 $qrInfo = vietQrInfo();
-$qrPreviewUrl = vietQrUrl($tong, 'AURA STUDIO THANH TOAN');
 
 $tieuDe  = 'Đặt hàng';
 $trang   = 'gio-hang';
@@ -149,14 +148,13 @@ require __DIR__ . '/inc/header.php';
       </div>
 
       <div class="vietqr-box" id="vietqr-preview-box" <?= $du['phuong_thuc'] === 'BANK_TRANSFER' ? '' : 'hidden' ?>>
-        <h3>Thanh toán trước qua VietQR</h3>
-        <p class="vietqr-sub">Sau khi bấm <strong>Xác nhận đặt hàng</strong>, hệ thống sẽ tạo mã QR kèm mã đơn hàng riêng để bạn quét thanh toán ngay.</p>
-        <img class="vietqr-img" src="<?= e($qrPreviewUrl) ?>" alt="Mã VietQR thanh toán trước" width="220" height="260">
+        <h3>Thanh toán chuyển khoản qua VietQR</h3>
+        <p class="vietqr-sub">Mã VietQR kèm <strong>mã đơn hàng riêng</strong> sẽ được tạo ngay sau khi bạn bấm <strong>Xác nhận đặt hàng</strong>. Vui lòng không chuyển khoản trước khi tạo đơn.</p>
         <div class="vietqr-meta">
           <div><span>Ngân hàng:</span><strong><?= e($qrInfo['bank']) ?></strong></div>
           <div><span>Số tài khoản:</span><strong><?= e($qrInfo['account']) ?></strong></div>
           <div><span>Chủ tài khoản:</span><strong><?= e($qrInfo['name']) ?></strong></div>
-          <div><span>Số tiền:</span><strong><?= vnd($tong) ?></strong></div>
+          <div><span>Số tiền dự kiến:</span><strong><?= vnd($tong) ?></strong></div>
         </div>
       </div>
     </div>
