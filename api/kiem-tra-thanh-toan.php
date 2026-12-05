@@ -7,7 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     traJson(['loi' => 'Phương thức không được hỗ trợ'], 405);
 }
 
-$nd = nguoiDungHienTai();
+$nd = nguoiDung();
 if ($nd === null) {
     traJson(['loi' => 'Chưa đăng nhập'], 401);
 }
