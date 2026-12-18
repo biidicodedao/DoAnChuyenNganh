@@ -2,7 +2,7 @@ FROM php:8.3-apache
 
 # Cài đặt thư viện hệ thống và PHP extensions cần cho Laravel + MySQL/SQLite
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    git unzip libzip-dev libicu-dev libonig-dev ca-certificates \
+    git unzip libzip-dev libicu-dev libonig-dev libsqlite3-dev pkg-config ca-certificates \
     && docker-php-ext-install pdo_mysql pdo_sqlite mbstring zip intl \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
