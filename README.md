@@ -1,59 +1,58 @@
-# AURA STUDIO — Website Bán Quần Áo (PHP 8 + MySQL PDO + Bảo mật Web)
+<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
-Dự án website bán quần áo thời trang tối giản **AURA STUDIO**, xây dựng theo đúng chuẩn kiến trúc **PHP 8 thuần + MySQL (PDO) + JavaScript ES6 thuần** của học phần *Thiết kế và Lập trình Web* (Khoa Toán – Tin, ĐH Sư phạm – ĐH Đà Nẵng).
+<p align="center">
+<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+</p>
 
-## Yêu cầu môi trường
-- **PHP ≥ 8.1** (bật extension `pdo_mysql`, `fileinfo`, `mbstring`)
-- **MySQL 8 / MariaDB 10.4+** (Laragon hoặc XAMPP)
-- **Composer**
+## About Laravel
 
-## Cài đặt và chạy
-1. Cài đặt thư viện phụ thuộc (`vlucas/phpdotenv` và autoload PSR-4):
-   ```bash
-   composer install
-   ```
-2. Khởi tạo cơ sở dữ liệu `ltweb_nhom01` từ đầu (trong phpMyAdmin → Import hoặc dùng CLI của MySQL trong Laragon/XAMPP):
-   ```bash
-   mysql -u root < database/schema.sql
-   mysql -u root ltweb_nhom01 < database/seed.sql
-   ```
-   *(Tùy chọn bảo mật quyền tối thiểu)*: Chạy `database/tai-khoan.sql` bằng `root` để tạo user `nhom01_app` chỉ có quyền `SELECT, INSERT, UPDATE, DELETE`.
-3. Tạo tệp cấu hình môi trường `.env`:
-   ```bash
-   copy .env.example .env
-   ```
-4. Khởi chạy máy chủ PHP tích hợp:
-   ```bash
-   php -S localhost:8000
-   ```
-   Sau đó mở trình duyệt truy cập **`http://localhost:8000`**.
-   *(Nếu thử `.htaccess` trên Apache của Laragon/XAMPP, đặt thư mục vào `htdocs/` hoặc `www/`).*
+Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
 
-## Tài khoản thử (Mật khẩu chung: `matkhau123`)
-| Vai trò | Email | Quyền hạn |
-| :--- | :--- | :--- |
-| `quan_tri` | `admin@aurastudio.vn` | Vào `quan-tri.php`, thêm/sửa/xóa sản phẩm, đổi trạng thái đơn hàng, xem liên hệ |
-| `khach_hang` | `lan@aurastudio.vn` | Đặt hàng, xem `don-hang.php` của mình |
-| `khach_hang` | `an@aurastudio.vn` | Đặt hàng, xem `don-hang.php` của mình |
+- [Simple, fast routing engine](https://laravel.com/docs/routing).
+- [Powerful dependency injection container](https://laravel.com/docs/container).
+- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
+- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
+- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
+- [Robust background job processing](https://laravel.com/docs/queues).
+- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
 
-## Bảng Chức năng – URL – Tệp PHP
-| Chức năng | URL | Tệp PHP chính |
-| :--- | :--- | :--- |
-| Trang chủ (nổi bật & đã xem gần đây) | `/index.php` | `index.php` |
-| Danh sách, tìm kiếm, lọc, sắp xếp, phân trang | `/danh-sach.php` | `danh-sach.php`, `src/Data/KhoSanPham.php` |
-| Chi tiết sản phẩm & chọn Size/Màu | `/chi-tiet.php?id=1` | `chi-tiet.php` |
-| Giỏ hàng (Session + `WHERE id IN`) | `/gio-hang.php` | `gio-hang.php`, `src/Services/GioHang.php` |
-| Đặt hàng (Transaction + trừ tồn kho) | `/dat-hang.php` | `dat-hang.php`, `inc/don-hang.php` |
-| Đơn hàng của tôi (kiểm tra chủ sở hữu) | `/don-hang.php` | `don-hang.php` |
-| Liên hệ + Upload ảnh an toàn | `/lien-he.php` | `lien-he.php` |
-| Đăng ký / Đăng nhập / Đăng xuất | `/dang-ky.php`, `/dang-nhap.php` | `dang-ky.php`, `dang-nhap.php`, `dang-xuat.php` |
-| Quản trị (Sản phẩm, Đơn hàng, Liên hệ) | `/quan-tri.php` | `quan-tri.php`, `them-san-pham.php`, `sua-san-pham.php`, `xoa-san-pham.php` |
-| Về chúng tôi (Câu chuyện thương hiệu) | `/gioi-thieu.php` | `gioi-thieu.php` |
+Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
-## REST API Endpoints
-| Method | Endpoint | Mô tả |
-| :--- | :--- | :--- |
-| `GET` | `/api/san-pham.php?q=...` | Tìm kiếm sản phẩm tức thời (JSON) |
-| `GET` | `/api/san-pham.php?id=...` | Lấy chi tiết 1 sản phẩm (`400` / `404` nếu lỗi) |
-| `GET` | `/api/gio-hang.php` | Xem số món, tổng tiền, danh sách trong giỏ |
-| `POST` | `/api/gio-hang.php` | Thêm vào giỏ bằng JSON (yêu cầu header `X-CSRF-Token`) |
+## Learning Laravel
+
+Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+
+In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+
+You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+
+## Agentic Development
+
+Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+
+```bash
+composer require laravel/boost --dev
+
+php artisan boost:install
+```
+
+Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+
+## Contributing
+
+Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+
+## Code of Conduct
+
+In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+
+## Security Vulnerabilities
+
+If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+
+## License
+
+The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).

@@ -1,0 +1,218 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\DanhMuc;
+use App\Models\DonHang;
+use App\Models\LienHe;
+use App\Models\MaGiamGia;
+use App\Models\SanPham;
+use App\Services\DonHangService;
+use App\Services\MaGiamGiaService;
+use App\Support\AuraHelper;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use RuntimeException;
+
+class AdminController extends Controller
+{
+    public function __construct(
+        private DonHangService $donHangService,
+        private MaGiamGiaService $maGiamGiaService,
+    ) {
+    }
+
+    public function index(Request $request)
+    {
+        $tab = (string) $request->query('tab', 'san-pham');
+        if (!in_array($tab, ['san-pham', 'don-hang', 'lien-he', 'ma-giam-gia'], true)) {
+            $tab = 'san-pham';
+        }
+
+        $tongDoanhThu = (int) DonHang::where('trang_thai', '<>', 'Cancelled')->sum('tong_tien');
+        $tongDon = DonHang::count();
+        $tongSp = SanPham::count();
+        $tongLh = LienHe::count();
+
+        $dsSp = SanPham::with('danhMuc')->orderByDesc('id')->paginate(10, ['*'], 'trang')->withQueryString();
+        $dsDon = DonHang::with('nguoiDung')
+            ->withSum('chiTiets as tong_mon', 'so_luong')
+            ->orderByDesc('ngay_dat')
+            ->orderByDesc('id')
+            ->get();
+        $dsLh = LienHe::orderByDesc('ngay_gui')->orderByDesc('id')->get();
+        $dsMaGiam = MaGiamGia::with('donHang')->orderByDesc('id')->get();
+        $tongMaGiam = $dsMaGiam->count();
+
+        return view('admin.index', compact(
+            'tab', 'tongDoanhThu', 'tongDon', 'tongSp', 'tongLh',
+            'dsSp', 'dsDon', 'dsLh', 'dsMaGiam', 'tongMaGiam'
+        ));
+    }
+
+    public function doiTrangThai(Request $request)
+    {
+        $donId = filter_var($request->input('don_id', ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $trangThai = (string) $request->input('trang_thai', '');
+        $choPhep = ['Pending', 'Processing', 'Shipped', 'Cancelled'];
+
+        if ($donId !== false && in_array($trangThai, $choPhep, true)) {
+            try {
+                $this->donHangService->capNhatTrangThai($donId, $trangThai);
+                $flash = "Đã cập nhật trạng thái đơn #$donId thành " . AuraHelper::nhanTrangThaiDon($trangThai) . '.';
+            } catch (RuntimeException $e) {
+                $flash = $e->getMessage();
+            }
+            return redirect()->route('admin.index', ['tab' => 'don-hang'])->with('flash', $flash);
+        }
+
+        return redirect()->route('admin.index', ['tab' => 'don-hang']);
+    }
+
+    public function taoMaGiam(Request $request)
+    {
+        $maInput = $this->maGiamGiaService->chuanHoa((string) $request->input('ma', ''));
+        $ma = $maInput !== '' ? $maInput : $this->maGiamGiaService->taoNgauNhien();
+        $loai = (string) $request->input('loai', 'phan_tram');
+        $giaTri = filter_var($request->input('gia_tri', ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $giamToiDa = filter_var($request->input('giam_toi_da', ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1000]]);
+        $donToiThieu = filter_var($request->input('don_toi_thieu', '0'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'default' => 0]]);
+        $ngayHetHan = trim((string) $request->input('ngay_het_han', ''));
+
+        if (!preg_match('/^[A-Z0-9_-]{3,32}$/', $ma)) {
+            $flash = 'Mã giảm giá chỉ gồm chữ in hoa, số, dấu - hoặc _ (3–32 ký tự).';
+        } elseif (!in_array($loai, ['phan_tram', 'so_tien'], true)) {
+            $flash = 'Loại giảm giá không hợp lệ.';
+        } elseif ($giaTri === false || ($loai === 'phan_tram' && $giaTri > 100)) {
+            $flash = $loai === 'phan_tram' ? 'Phần trăm giảm phải từ 1 đến 100.' : 'Số tiền giảm phải lớn hơn 0.';
+        } else {
+            try {
+                MaGiamGia::create([
+                    'ma'            => $ma,
+                    'loai'          => $loai,
+                    'gia_tri'       => $giaTri,
+                    'giam_toi_da'   => ($loai === 'phan_tram' && $giamToiDa !== false) ? $giamToiDa : null,
+                    'don_toi_thieu' => $donToiThieu,
+                    'ngay_het_han'  => $ngayHetHan !== '' ? $ngayHetHan : null,
+                ]);
+                $flash = "Đã tạo mã giảm giá $ma (chỉ dùng 1 lần).";
+            } catch (QueryException) {
+                $flash = 'Mã giảm giá này đã tồn tại, hãy chọn mã khác.';
+            }
+        }
+
+        return redirect()->route('admin.index', ['tab' => 'ma-giam-gia'])->with('flash', $flash);
+    }
+
+    public function xoaMaGiam(Request $request)
+    {
+        $maId = filter_var($request->input('ma_id', ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($maId !== false) {
+            $deleted = MaGiamGia::where('id', $maId)->where('da_su_dung', false)->delete();
+            $flash = $deleted === 1 ? 'Đã xóa mã giảm giá.' : 'Không thể xóa mã đã được sử dụng.';
+            return redirect()->route('admin.index', ['tab' => 'ma-giam-gia'])->with('flash', $flash);
+        }
+        return redirect()->route('admin.index', ['tab' => 'ma-giam-gia']);
+    }
+
+    public function createProduct()
+    {
+        $dsDanhMuc = DanhMuc::orderBy('ten')->get();
+        return view('admin.products.create', compact('dsDanhMuc'));
+    }
+
+    public function storeProduct(Request $request)
+    {
+        $validated = $this->validateProduct($request);
+        $tenAnh = AuraHelper::luuAnhUpload($request->file('anh'));
+
+        $sp = SanPham::create($validated + ['anh' => $tenAnh]);
+
+        return redirect()->route('admin.index')
+            ->with('flash', "Đã thêm sản phẩm mới #{$sp->id} ({$sp->ten}).");
+    }
+
+    public function editProduct(Request $request, ?int $id = null)
+    {
+        $spId = $id ?? filter_var($request->query('id', ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $sp = $spId ? SanPham::find($spId) : null;
+        if ($sp === null) {
+            abort(404);
+        }
+        $dsDanhMuc = DanhMuc::orderBy('ten')->get();
+
+        return view('admin.products.edit', compact('sp', 'dsDanhMuc'));
+    }
+
+    public function updateProduct(Request $request, int $id)
+    {
+        $sp = SanPham::findOrFail($id);
+        $validated = $this->validateProduct($request, $sp->id);
+
+        $anhMoi = $sp->anh;
+        if ($request->hasFile('anh')) {
+            $anhMoi = AuraHelper::luuAnhUpload($request->file('anh')) ?? $sp->anh;
+        }
+
+        $sp->update($validated + ['anh' => $anhMoi]);
+
+        return redirect()->route('admin.index')
+            ->with('flash', "Đã cập nhật sản phẩm #{$sp->id} ({$sp->ten}).");
+    }
+
+    public function destroyProduct(Request $request)
+    {
+        $id = filter_var($request->input('id', ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id === false) {
+            return redirect()->route('admin.index')->with('flash', 'Mã sản phẩm không hợp lệ.');
+        }
+
+        try {
+            $deleted = SanPham::where('id', $id)->delete();
+            $flash = $deleted > 0 ? "Đã xóa sản phẩm #$id." : "Không tìm thấy sản phẩm #$id.";
+        } catch (QueryException) {
+            $flash = "Không thể xóa sản phẩm #$id vì đã có trong đơn hàng của khách.";
+        }
+
+        return redirect()->route('admin.index')->with('flash', $flash);
+    }
+
+    private function validateProduct(Request $request, ?int $ignoreId = null): array
+    {
+        $request->merge([
+            'sku' => strtoupper(trim((string) $request->input('sku', ''))),
+            'ten' => trim((string) $request->input('ten', '')),
+        ]);
+
+        return $request->validate([
+            'ten'         => ['required', 'string', 'min:2', 'max:200'],
+            'sku'         => ['required', 'string', 'max:40', Rule::unique('san_pham', 'sku')->ignore($ignoreId)],
+            'danh_muc_id' => ['required', 'integer', 'exists:danh_muc,id'],
+            'gioi_tinh'   => ['required', 'string', Rule::in(['Women', 'Men', 'Unisex'])],
+            'gia'         => ['required', 'integer', 'min:1000'],
+            'ton_kho'     => ['required', 'integer', 'min:0', 'max:9999'],
+            'kich_co'     => ['nullable', 'string', 'max:50'],
+            'mau_sac'     => ['nullable', 'string', 'max:100'],
+            'anh'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'mo_ta'       => ['nullable', 'string', 'max:2000'],
+        ], [
+            'ten.required'         => 'Tên sản phẩm phải dài từ 2 – 200 ký tự',
+            'ten.min'              => 'Tên sản phẩm phải dài từ 2 – 200 ký tự',
+            'ten.max'              => 'Tên sản phẩm phải dài từ 2 – 200 ký tự',
+            'sku.required'         => 'Mã SKU bắt buộc (tối đa 40 ký tự)',
+            'sku.unique'           => 'Mã SKU này đã tồn tại, vui lòng chọn mã khác',
+            'danh_muc_id.exists'   => 'Vui lòng chọn một danh mục hợp lệ',
+            'gioi_tinh.in'         => 'Giới tính không hợp lệ',
+            'gia.integer'          => 'Giá phải là số nguyên từ 1.000₫ trở lên',
+            'gia.min'              => 'Giá phải là số nguyên từ 1.000₫ trở lên',
+            'ton_kho.integer'      => 'Tồn kho phải từ 0 – 9999',
+            'ton_kho.min'          => 'Tồn kho phải từ 0 – 9999',
+            'ton_kho.max'          => 'Tồn kho phải từ 0 – 9999',
+            'anh.image'            => 'Chỉ chấp nhận ảnh định dạng JPG, PNG hoặc WebP',
+            'anh.mimes'            => 'Chỉ chấp nhận ảnh định dạng JPG, PNG hoặc WebP',
+            'anh.max'              => 'Ảnh không được vượt quá 2 MB',
+            'mo_ta.max'            => 'Mô tả tối đa 2000 ký tự',
+        ]);
+    }
+}

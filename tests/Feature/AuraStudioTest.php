@@ -1,0 +1,143 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\MaGiamGia;
+use App\Models\NguoiDung;
+use App\Models\SanPham;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AuraStudioTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+    }
+
+    public function test_storefront_pages_render_successfully(): void
+    {
+        $this->get('/')->assertOk()->assertSee('AURA STUDIO')->assertSee('Áo Thun Boxy Studio');
+        $this->get('/san-pham')->assertOk()->assertSee('Danh sách sản phẩm');
+        $this->get('/san-pham/1')->assertOk()->assertSee('AS-TSH-001');
+        $this->get('/gioi-thieu')->assertOk()->assertSee('Vì sao lại là cái tên AURA');
+        $this->get('/lien-he')->assertOk()->assertSee('Liên hệ AURA STUDIO');
+    }
+
+    public function test_error_pages_render_custom_ui(): void
+    {
+        $this->get('/duong-dan-khong-ton-tai')->assertStatus(404)->assertSee('HTTP 404');
+        $this->get('/san-pham/99999')->assertStatus(404)->assertSee('HTTP 404');
+
+        $customer = NguoiDung::where('email', 'lan@aurastudio.vn')->firstOrFail();
+        $this->actingAs($customer)
+            ->get('/quan-tri')
+            ->assertStatus(403)
+            ->assertSee('HTTP 403');
+    }
+
+    public function test_login_and_brute_force_protection(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/dang-nhap', [
+                'email'    => 'lan@aurastudio.vn',
+                'mat_khau' => 'sai-mat-khau',
+            ])->assertRedirect();
+        }
+
+        $this->post('/dang-nhap', [
+            'email'    => 'lan@aurastudio.vn',
+            'mat_khau' => 'matkhau123',
+        ])->assertStatus(429);
+    }
+
+    public function test_cart_validates_total_stock_across_variants(): void
+    {
+        $sp = SanPham::findOrFail(1); // ton_kho = 35
+
+        $this->postJson('/api/gio-hang', [
+            'id'      => $sp->id,
+            'sl'      => 20,
+            'kich_co' => 'M',
+            'mau_sac' => '#171717',
+        ])->assertOk()->assertJson(['so_mon' => 20]);
+
+        $this->postJson('/api/gio-hang', [
+            'id'      => $sp->id,
+            'sl'      => 20,
+            'kich_co' => 'L',
+            'mau_sac' => '#171717',
+        ])->assertStatus(422);
+    }
+
+    public function test_checkout_with_multiple_variants_coupon_and_admin_cancel_restores_stock(): void
+    {
+        $customer = NguoiDung::where('email', 'lan@aurastudio.vn')->firstOrFail();
+        $admin = NguoiDung::where('email', 'admin@aurastudio.vn')->firstOrFail();
+        $sp = SanPham::findOrFail(1);
+        $stockBefore = $sp->ton_kho;
+
+        MaGiamGia::create([
+            'ma'            => 'TEST10',
+            'loai'          => 'phan_tram',
+            'gia_tri'       => 10,
+            'don_toi_thieu' => 100000,
+        ]);
+
+        // Add same product in two different sizes
+        $this->actingAs($customer)->postJson('/api/gio-hang', [
+            'id' => $sp->id, 'sl' => 1, 'kich_co' => 'M', 'mau_sac' => '#171717',
+        ])->assertOk();
+        $this->actingAs($customer)->postJson('/api/gio-hang', [
+            'id' => $sp->id, 'sl' => 2, 'kich_co' => 'L', 'mau_sac' => '#171717',
+        ])->assertOk();
+
+        $res = $this->actingAs($customer)->post('/dat-hang', [
+            'ho_ten'      => 'Nguyễn Thị Lan',
+            'sdt'         => '0905123456',
+            'tinh_thanh'  => 'Thành phố Đà Nẵng',
+            'dia_chi'     => '123 Lê Duẩn',
+            'phuong_thuc' => 'COD',
+            'ma_giam_gia' => 'TEST10',
+        ]);
+        $res->assertRedirect();
+
+        $sp->refresh();
+        $this->assertSame($stockBefore - 3, $sp->ton_kho);
+        $this->assertTrue(MaGiamGia::where('ma', 'TEST10')->firstOrFail()->da_su_dung);
+
+        $donId = \App\Models\DonHang::orderByDesc('id')->firstOrFail()->id;
+
+        // Admin cancels order -> stock restored
+        $this->actingAs($admin)->post('/quan-tri/don-hang/trang-thai', [
+            'don_id'     => $donId,
+            'trang_thai' => 'Cancelled',
+        ])->assertRedirect();
+
+        $sp->refresh();
+        $this->assertSame($stockBefore, $sp->ton_kho);
+    }
+
+    public function test_sepay_webhook_and_api_san_pham(): void
+    {
+        $this->getJson('/api/san-pham?id=1')->assertOk()->assertJsonPath('du_lieu.sku', 'AS-TSH-001');
+        $this->getJson('/api/san-pham?id=abc')->assertStatus(400);
+        $this->getJson('/api/san-pham?id=99999')->assertStatus(404);
+
+        config(['services.sepay.api_key' => 'test-secret-key']);
+        $this->postJson('/api/sepay-webhook', ['transferType' => 'in'])
+            ->assertStatus(401);
+
+        $this->withHeaders(['Authorization' => 'Apikey test-secret-key'])
+            ->postJson('/api/sepay-webhook', [
+                'id'             => 123456,
+                'transferType'   => 'in',
+                'transferAmount' => 500000,
+                'content'        => 'Thanh toan AURA-100048',
+            ])->assertOk()->assertJson(['success' => true, 'ma_don' => 'AURA-100048']);
+    }
+}

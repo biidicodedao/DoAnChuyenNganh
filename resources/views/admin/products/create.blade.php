@@ -1,0 +1,97 @@
+@extends('layouts.app')
+
+@section('title', 'Thêm sản phẩm')
+
+@php $trang = 'quan-tri'; @endphp
+
+@push('styles')
+  <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+@endpush
+
+@section('content')
+<main class="admin-wrap">
+  <div class="admin-top">
+    <div>
+      <p class="eyebrow">Quản trị kho hàng</p>
+      <h1>Thêm sản phẩm mới</h1>
+    </div>
+    <a class="secondary-button" href="{{ route('admin.index') }}">← Quay lại</a>
+  </div>
+
+  <div class="admin-card">
+    <form class="variant-form" method="post" action="{{ route('admin.san-pham.store') }}" enctype="multipart/form-data" novalidate>
+      @csrf
+
+      <div class="form-field">
+        <label for="ten">Tên sản phẩm *</label>
+        <input id="ten" type="text" name="ten" value="{{ old('ten', '') }}" required>
+        @error('ten')<p class="field-error">{{ $message }}</p>@enderror
+      </div>
+
+      <div class="form-field">
+        <label for="sku">Mã SKU *</label>
+        <input id="sku" type="text" name="sku" value="{{ old('sku', '') }}" placeholder="AS-TOP-099" required>
+        @error('sku')<p class="field-error">{{ $message }}</p>@enderror
+      </div>
+
+      <div class="form-field">
+        <label for="danh_muc_id">Danh mục *</label>
+        <select id="danh_muc_id" name="danh_muc_id">
+          @foreach ($dsDanhMuc as $dm)
+            <option value="{{ $dm->id }}" @selected((int) old('danh_muc_id', $dsDanhMuc->first()?->id ?? 1) === (int) $dm->id)>
+              {{ $dm->ten }}
+            </option>
+          @endforeach
+        </select>
+        @error('danh_muc_id')<p class="field-error">{{ $message }}</p>@enderror
+      </div>
+
+      <div class="form-field">
+        <label for="gioi_tinh">Giới tính *</label>
+        <select id="gioi_tinh" name="gioi_tinh">
+          @foreach (['Women', 'Men', 'Unisex'] as $gt)
+            <option value="{{ $gt }}" @selected(old('gioi_tinh', 'Women') === $gt)>{{ $gt }}</option>
+          @endforeach
+        </select>
+        @error('gioi_tinh')<p class="field-error">{{ $message }}</p>@enderror
+      </div>
+
+      <div class="form-field">
+        <label for="gia">Giá bán (VNĐ, ≥ 1000) *</label>
+        <input id="gia" type="number" name="gia" value="{{ old('gia', '') }}" min="1000" required>
+        @error('gia')<p class="field-error">{{ $message }}</p>@enderror
+      </div>
+
+      <div class="form-field">
+        <label for="ton_kho">Số lượng tồn kho (0 – 9999) *</label>
+        <input id="ton_kho" type="number" name="ton_kho" value="{{ old('ton_kho', '10') }}" min="0" max="9999" required>
+        @error('ton_kho')<p class="field-error">{{ $message }}</p>@enderror
+      </div>
+
+      <div class="form-field">
+        <label for="kich_co">Kích cỡ (cách nhau bởi dấu phẩy)</label>
+        <input id="kich_co" type="text" name="kich_co" value="{{ old('kich_co', 'S,M,L,XL') }}">
+      </div>
+
+      <div class="form-field">
+        <label for="mau_sac">Mã màu (cách nhau bởi dấu phẩy)</label>
+        <input id="mau_sac" type="text" name="mau_sac" value="{{ old('mau_sac', '#171717,#D7D0C6') }}">
+      </div>
+
+      <div class="form-field">
+        <label for="anh">Ảnh sản phẩm (JPG, PNG, WebP ≤ 2MB)</label>
+        <input id="anh" type="file" name="anh" accept="image/jpeg,image/png,image/webp">
+        @error('anh')<p class="field-error">{{ $message }}</p>@enderror
+      </div>
+
+      <div class="form-field">
+        <label for="mo_ta">Mô tả sản phẩm</label>
+        <textarea id="mo_ta" name="mo_ta" rows="3">{{ old('mo_ta', '') }}</textarea>
+        @error('mo_ta')<p class="field-error">{{ $message }}</p>@enderror
+      </div>
+
+      <button type="submit" class="primary-button">Lưu sản phẩm</button>
+    </form>
+  </div>
+</main>
+@endsection
