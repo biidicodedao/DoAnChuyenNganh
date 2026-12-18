@@ -48,7 +48,15 @@
           </tbody>
         </table>
       </div>
-      <p class="inline-note"><a class="secondary-button" href="{{ route('don-hang.index') }}">← Quay lại danh sách đơn hàng</a></p>
+      <div class="admin-actions" style="margin-top: 14px;">
+        <a class="secondary-button" href="{{ route('don-hang.index') }}">← Quay lại danh sách đơn hàng</a>
+        @if ($chiTietDon->trang_thai === 'Pending')
+          <form class="inline-form" method="post" action="{{ route('don-hang.cancel', $chiTietDon->id) }}">
+            @csrf
+            <button type="submit" class="secondary-button" style="color: var(--red); border-color: var(--red);">Hủy đơn hàng</button>
+          </form>
+        @endif
+      </div>
 
       @if ($chiTietDon->phuong_thuc === 'BANK_TRANSFER' && $chiTietDon->trang_thai === 'Pending')
         @php

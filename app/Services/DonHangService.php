@@ -132,6 +132,41 @@ class DonHangService
         });
     }
 
+    public function huyDonBoiKhach(int $donId, int $uid): void
+    {
+        DB::transaction(function () use ($donId, $uid) {
+            $don = DonHang::with('chiTiets')
+                ->where('id', $donId)
+                ->where('nguoi_dung_id', $uid)
+                ->lockForUpdate()
+                ->first();
+
+            if ($don === null) {
+                throw new RuntimeException('Không tìm thấy đơn hàng.');
+            }
+            if ($don->trang_thai !== 'Pending') {
+                throw new RuntimeException('Chỉ có thể hủy đơn hàng đang ở trạng thái chờ xử lý/thanh toán.');
+            }
+
+            foreach ($don->chiTiets as $ct) {
+                SanPham::where('id', $ct->san_pham_id)->increment('ton_kho', $ct->so_luong);
+            }
+
+            if (!empty($don->ma_giam_gia)) {
+                MaGiamGia::where('don_hang_id', $don->id)
+                    ->where('da_su_dung', true)
+                    ->update([
+                        'da_su_dung'   => false,
+                        'don_hang_id'  => null,
+                        'ngay_su_dung' => null,
+                    ]);
+            }
+
+            $don->trang_thai = 'Cancelled';
+            $don->save();
+        });
+    }
+
     private function taoMaDonDuyNhat(): string
     {
         do {

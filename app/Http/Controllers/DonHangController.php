@@ -32,4 +32,18 @@ class DonHangController extends Controller
 
         return view('don-hang.index', compact('chiTietDon', 'dsDon'));
     }
+
+    public function cancel(Request $request, int $id)
+    {
+        try {
+            app(\App\Services\DonHangService::class)->huyDonBoiKhach($id, (int) $request->user()->id);
+            return redirect()
+                ->route('don-hang.index', ['id' => $id])
+                ->with('flash', 'Đã hủy đơn hàng và hoàn lại tồn kho thành công.');
+        } catch (\RuntimeException $e) {
+            return redirect()
+                ->route('don-hang.index', ['id' => $id])
+                ->with('flash', $e->getMessage());
+        }
+    }
 }

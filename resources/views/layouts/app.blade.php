@@ -67,6 +67,7 @@
             <strong>{{ $nd->ho_ten }}</strong>
             <span>{{ $nd->laQuanTri() ? 'Quản trị viên' : 'Khách hàng' }}</span>
           </div>
+          <a href="{{ route('tai-khoan.show') }}" class="user-menu-link">Tài khoản của tôi</a>
           <a href="{{ route('don-hang.index') }}" class="user-menu-link">Đơn hàng của tôi</a>
           @if ($nd->laQuanTri())
             <a href="{{ route('admin.index') }}" class="user-menu-link">Quản trị hệ thống</a>

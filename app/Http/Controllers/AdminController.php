@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\DanhMuc;
 use App\Models\DonHang;
+use App\Models\GiaoDichSepay;
 use App\Models\LienHe;
 use App\Models\MaGiamGia;
+use App\Models\NguoiDung;
 use App\Models\SanPham;
 use App\Services\DonHangService;
 use App\Services\MaGiamGiaService;
@@ -25,15 +27,43 @@ class AdminController extends Controller
 
     public function index(Request $request)
     {
-        $tab = (string) $request->query('tab', 'san-pham');
-        if (!in_array($tab, ['san-pham', 'don-hang', 'lien-he', 'ma-giam-gia'], true)) {
-            $tab = 'san-pham';
+        $tab = (string) $request->query('tab', 'tong-quan');
+        $tabsHopLe = ['tong-quan', 'san-pham', 'don-hang', 'ma-giam-gia', 'khach-hang', 'sepay', 'lien-he'];
+        if (!in_array($tab, $tabsHopLe, true)) {
+            $tab = 'tong-quan';
         }
 
         $tongDoanhThu = (int) DonHang::where('trang_thai', '<>', 'Cancelled')->sum('tong_tien');
         $tongDon = DonHang::count();
         $tongSp = SanPham::count();
         $tongLh = LienHe::count();
+        $tongKh = NguoiDung::count();
+        $tongSepay = GiaoDichSepay::count();
+        $tongTienSepay = (int) GiaoDichSepay::sum('so_tien');
+        $spSapHet = SanPham::where('ton_kho', '<=', 10)->orderBy('ton_kho')->limit(6)->get();
+
+        // Dữ liệu biểu đồ doanh thu theo ngày (tối đa 10 ngày có đơn gần nhất)
+        $doanhThuTheoNgay = DonHang::selectRaw('DATE(ngay_dat) as ngay, SUM(tong_tien) as doanh_thu, COUNT(*) as so_don')
+            ->where('trang_thai', '<>', 'Cancelled')
+            ->groupByRaw('DATE(ngay_dat)')
+            ->orderByDesc('ngay')
+            ->limit(10)
+            ->get()
+            ->reverse()
+            ->values();
+
+        // Dữ liệu biểu đồ tròn trạng thái đơn hàng
+        $demTrangThai = DonHang::selectRaw('trang_thai, COUNT(*) as sl')
+            ->groupBy('trang_thai')
+            ->pluck('sl', 'trang_thai')
+            ->toArray();
+
+        $trangThaiStats = [
+            ['key' => 'Pending', 'label' => 'Chờ xử lý / TT', 'count' => (int) ($demTrangThai['Pending'] ?? 0), 'color' => '#d97706'],
+            ['key' => 'Processing', 'label' => 'Đang xử lý', 'count' => (int) ($demTrangThai['Processing'] ?? 0), 'color' => '#2563eb'],
+            ['key' => 'Shipped', 'label' => 'Đã giao hàng', 'count' => (int) ($demTrangThai['Shipped'] ?? 0), 'color' => '#16a34a'],
+            ['key' => 'Cancelled', 'label' => 'Đã hủy', 'count' => (int) ($demTrangThai['Cancelled'] ?? 0), 'color' => '#dc2626'],
+        ];
 
         $dsSp = SanPham::with('danhMuc')->orderByDesc('id')->paginate(10, ['*'], 'trang')->withQueryString();
         $dsDon = DonHang::with('nguoiDung')
@@ -44,10 +74,16 @@ class AdminController extends Controller
         $dsLh = LienHe::orderByDesc('ngay_gui')->orderByDesc('id')->get();
         $dsMaGiam = MaGiamGia::with('donHang')->orderByDesc('id')->get();
         $tongMaGiam = $dsMaGiam->count();
+        $dsKhachHang = NguoiDung::withCount('donHangs')
+            ->withSum(['donHangs as tong_chi_tieu' => fn($q) => $q->where('trang_thai', '<>', 'Cancelled')], 'tong_tien')
+            ->orderByDesc('id')
+            ->get();
+        $dsSepay = GiaoDichSepay::with('donHang')->orderByDesc('id')->get();
 
         return view('admin.index', compact(
-            'tab', 'tongDoanhThu', 'tongDon', 'tongSp', 'tongLh',
-            'dsSp', 'dsDon', 'dsLh', 'dsMaGiam', 'tongMaGiam'
+            'tab', 'tongDoanhThu', 'tongDon', 'tongSp', 'tongLh', 'tongKh', 'tongSepay', 'tongTienSepay',
+            'spSapHet', 'doanhThuTheoNgay', 'trangThaiStats',
+            'dsSp', 'dsDon', 'dsLh', 'dsMaGiam', 'tongMaGiam', 'dsKhachHang', 'dsSepay'
         ));
     }
 
@@ -60,11 +96,35 @@ class AdminController extends Controller
         if ($donId !== false && in_array($trangThai, $choPhep, true)) {
             try {
                 $this->donHangService->capNhatTrangThai($donId, $trangThai);
-                $flash = "Đã cập nhật trạng thái đơn #$donId thành " . AuraHelper::nhanTrangThaiDon($trangThai) . '.';
+                $don = DonHang::find($donId);
+                $nhan = AuraHelper::nhanTrangThaiDon($trangThai, $don?->phuong_thuc ?? '');
+                $flash = "Đã cập nhật trạng thái đơn #" . ($don?->ma_don ?? $donId) . " thành {$nhan}.";
+
+                if ($request->expectsJson()) {
+                    $badgeClass = in_array($trangThai, ['Processing', 'Shipped'], true)
+                        ? 'badge-green'
+                        : ($trangThai === 'Cancelled' ? 'badge-red' : 'badge-amber');
+                    return response()->json([
+                        'ok'          => true,
+                        'don_id'      => $donId,
+                        'trang_thai'  => $trangThai,
+                        'nhan'        => $nhan,
+                        'badge_class' => $badgeClass,
+                        'thong_bao'   => $flash,
+                    ]);
+                }
+
+                return redirect()->route('admin.index', ['tab' => 'don-hang'])->with('flash', $flash);
             } catch (RuntimeException $e) {
-                $flash = $e->getMessage();
+                if ($request->expectsJson()) {
+                    return response()->json(['ok' => false, 'loi' => $e->getMessage()], 422);
+                }
+                return redirect()->route('admin.index', ['tab' => 'don-hang'])->with('flash', $e->getMessage());
             }
-            return redirect()->route('admin.index', ['tab' => 'don-hang'])->with('flash', $flash);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => false, 'loi' => 'Dữ liệu cập nhật không hợp lệ.'], 422);
         }
 
         return redirect()->route('admin.index', ['tab' => 'don-hang']);

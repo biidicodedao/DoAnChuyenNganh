@@ -20,4 +20,9 @@ class GiaoDichSepay extends Model
         'ma_tham_chieu',
         'ngay_giao_dich',
     ];
+
+    public function donHang()
+    {
+        return $this->belongsTo(DonHang::class, 'don_hang_id');
+    }
 }

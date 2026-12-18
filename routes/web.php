@@ -36,10 +36,14 @@ Route::post('/dang-xuat', [AuthController::class, 'logout'])->name('dang-xuat');
 
 // Authenticated customer routes
 Route::middleware('auth')->group(function () {
+    Route::get('/tai-khoan', [AuthController::class, 'showProfile'])->name('tai-khoan.show');
+    Route::post('/tai-khoan', [AuthController::class, 'updateProfile'])->name('tai-khoan.update');
+    Route::post('/tai-khoan/mat-khau', [AuthController::class, 'updatePassword'])->name('tai-khoan.password');
     Route::get('/dat-hang', [DatHangController::class, 'create'])->name('dat-hang.create');
     Route::post('/dat-hang', [DatHangController::class, 'store'])->name('dat-hang.store');
     Route::get('/don-hang', [DonHangController::class, 'index'])->name('don-hang.index');
     Route::get('/don-hang/{id}', [DonHangController::class, 'index'])->whereNumber('id')->name('don-hang.show');
+    Route::post('/don-hang/{id}/huy', [DonHangController::class, 'cancel'])->whereNumber('id')->name('don-hang.cancel');
 });
 
 // Admin routes

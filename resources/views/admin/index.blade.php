@@ -11,6 +11,10 @@
   <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
 @endpush
 
+@push('scripts')
+  <script type="module" src="{{ asset('js/admin.js') }}"></script>
+@endpush
+
 @section('content')
 <main class="admin-wrap">
   <div class="admin-top">
@@ -31,23 +35,102 @@
       <strong>{{ $tongDon }}</strong>
     </div>
     <div class="metric-box">
-      <span>Sản phẩm trong kho</span>
-      <strong>{{ $tongSp }}</strong>
+      <span>Khách hàng</span>
+      <strong>{{ $tongKh }}</strong>
     </div>
     <div class="metric-box">
-      <span>Liên hệ đã nhận</span>
-      <strong>{{ $tongLh }}</strong>
+      <span>Tiền về qua SePay</span>
+      <strong>{{ \App\Support\AuraHelper::vnd($tongTienSepay) }}</strong>
+    </div>
+    <div class="metric-box">
+      <span>Sản phẩm trong kho</span>
+      <strong>{{ $tongSp }}</strong>
     </div>
   </div>
 
   <nav class="admin-tabs" aria-label="Mục quản trị">
-    <a href="{{ route('admin.index', ['tab' => 'san-pham']) }}" class="{{ $tab === 'san-pham' ? 'active' : '' }}">Sản phẩm ({{ $tongSp }})</a>
+    <a href="{{ route('admin.index', ['tab' => 'tong-quan']) }}" class="{{ $tab === 'tong-quan' ? 'active' : '' }}">Tổng quan &amp; Biểu đồ</a>
     <a href="{{ route('admin.index', ['tab' => 'don-hang']) }}" class="{{ $tab === 'don-hang' ? 'active' : '' }}">Đơn hàng ({{ $tongDon }})</a>
+    <a href="{{ route('admin.index', ['tab' => 'san-pham']) }}" class="{{ $tab === 'san-pham' ? 'active' : '' }}">Sản phẩm ({{ $tongSp }})</a>
     <a href="{{ route('admin.index', ['tab' => 'ma-giam-gia']) }}" class="{{ $tab === 'ma-giam-gia' ? 'active' : '' }}">Mã giảm giá ({{ $tongMaGiam }})</a>
+    <a href="{{ route('admin.index', ['tab' => 'khach-hang']) }}" class="{{ $tab === 'khach-hang' ? 'active' : '' }}">Khách hàng ({{ $tongKh }})</a>
+    <a href="{{ route('admin.index', ['tab' => 'sepay']) }}" class="{{ $tab === 'sepay' ? 'active' : '' }}">Giao dịch SePay ({{ $tongSepay }})</a>
     <a href="{{ route('admin.index', ['tab' => 'lien-he']) }}" class="{{ $tab === 'lien-he' ? 'active' : '' }}">Liên hệ ({{ $tongLh }})</a>
   </nav>
 
-  @if ($tab === 'san-pham')
+  @if ($tab === 'tong-quan')
+    <div class="admin-charts-grid">
+      <section class="admin-card">
+        <h2>Biểu đồ doanh thu theo ngày (10 ngày có đơn gần nhất)</h2>
+        <div id="chart-revenue" data-series='@json($doanhThuTheoNgay)'></div>
+      </section>
+
+      <section class="admin-card">
+        <h2>Tỷ lệ trạng thái đơn hàng</h2>
+        <div id="chart-status" data-series='@json($trangThaiStats)'></div>
+      </section>
+    </div>
+
+    <div class="admin-split-grid">
+      <section class="admin-card">
+        <h2>Cảnh báo tồn kho thấp (&le; 10)</h2>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Sản phẩm</th>
+                <th>Tồn kho</th>
+                <th>Sửa</th>
+              </tr>
+            </thead>
+            <tbody>
+              @forelse ($spSapHet as $sp)
+                <tr>
+                  <td><strong>{{ $sp->ten }}</strong><br><small>{{ $sp->sku }}</small></td>
+                  <td>
+                    <span class="badge {{ $sp->ton_kho === 0 ? 'badge-red' : 'badge-amber' }}">{{ $sp->ton_kho }}</span>
+                  </td>
+                  <td><a class="btn-sm" href="{{ route('admin.san-pham.edit', $sp->id) }}">Nhập kho</a></td>
+                </tr>
+              @empty
+                <tr><td colspan="3">Tất cả sản phẩm đều còn đủ hàng.</td></tr>
+              @endforelse
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="admin-card">
+        <h2>Đơn hàng gần nhất</h2>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mã đơn</th>
+                <th>Khách hàng</th>
+                <th>Tổng tiền</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              @foreach ($dsDon->take(6) as $don)
+                @php
+                  $clsDon = in_array($don->trang_thai, ['Processing', 'Shipped'], true) ? 'badge-green' : ($don->trang_thai === 'Cancelled' ? 'badge-red' : 'badge-amber');
+                @endphp
+                <tr>
+                  <td><strong>#{{ $don->ma_don }}</strong></td>
+                  <td>{{ $don->ho_ten }}</td>
+                  <td><strong>{{ \App\Support\AuraHelper::vnd((int) $don->tong_tien) }}</strong></td>
+                  <td><span class="badge {{ $clsDon }}">{{ \App\Support\AuraHelper::nhanTrangThaiDon($don->trang_thai, $don->phuong_thuc) }}</span></td>
+                </tr>
+              @endforeach
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+  @elseif ($tab === 'san-pham')
     <section class="admin-card">
       <h2>Quản lý sản phẩm</h2>
       <div class="table-scroll">
@@ -107,18 +190,28 @@
 
   @elseif ($tab === 'don-hang')
     <section class="admin-card">
-      <h2>Quản lý đơn hàng</h2>
+      <div class="orders-toolbar">
+        <div class="order-filters" role="group" aria-label="Lọc trạng thái đơn hàng">
+          <button type="button" class="order-filter-btn active" data-filter="ALL">Tất cả ({{ $tongDon }})</button>
+          <button type="button" class="order-filter-btn" data-filter="Pending">Chờ xử lý / TT</button>
+          <button type="button" class="order-filter-btn" data-filter="Processing">Đang xử lý</button>
+          <button type="button" class="order-filter-btn" data-filter="Shipped">Đã giao</button>
+          <button type="button" class="order-filter-btn" data-filter="Cancelled">Đã hủy</button>
+        </div>
+        <input type="search" id="tim-don-hang" class="orders-search-input" placeholder="Tìm mã đơn, tên khách, SĐT...">
+      </div>
+
       <div class="table-scroll">
         <table class="data-table">
           <thead>
             <tr>
               <th>Mã đơn</th>
               <th>Khách hàng</th>
-              <th>Ngày đặt</th>
+              <th>Thanh toán</th>
               <th>Số món</th>
               <th>Tổng tiền</th>
               <th>Trạng thái</th>
-              <th>Cập nhật</th>
+              <th>Xử lý nhanh</th>
             </tr>
           </thead>
           <tbody>
@@ -126,27 +219,40 @@
               @php
                 $clsDon = in_array($don->trang_thai, ['Processing', 'Shipped'], true) ? 'badge-green' : ($don->trang_thai === 'Cancelled' ? 'badge-red' : 'badge-amber');
               @endphp
-              <tr>
-                <td><strong>#{{ $don->ma_don }}</strong></td>
-                <td>{{ $don->ho_ten }}<br><small>{{ $don->nguoiDung?->email }}</small></td>
-                <td>{{ $don->ngay_dat }}</td>
+              <tr data-order-row data-status="{{ $don->trang_thai }}" data-search="{{ $don->ma_don }} {{ $don->ho_ten }} {{ $don->sdt }} {{ $don->nguoiDung?->email }}">
+                <td>
+                  <strong>#{{ $don->ma_don }}</strong><br>
+                  <small>{{ $don->ngay_dat }}</small>
+                </td>
+                <td>
+                  <strong>{{ $don->ho_ten }}</strong><br>
+                  <small>{{ $don->sdt }} · {{ $don->tinh_thanh }}</small>
+                </td>
+                <td>
+                  {{ $don->phuong_thuc === 'BANK_TRANSFER' ? 'VietQR' : 'COD' }}
+                  @if (!empty($don->ma_giam_gia))
+                    <br><small>Mã: {{ $don->ma_giam_gia }}</small>
+                  @endif
+                </td>
                 <td>{{ (int) ($don->tong_mon ?? 0) }}</td>
                 <td><strong>{{ \App\Support\AuraHelper::vnd((int) $don->tong_tien) }}</strong></td>
                 <td>
-                  <span class="badge {{ $clsDon }}">{{ \App\Support\AuraHelper::nhanTrangThaiDon($don->trang_thai, $don->phuong_thuc) }}</span>
+                  <span class="badge {{ $clsDon }}" data-status-badge>{{ \App\Support\AuraHelper::nhanTrangThaiDon($don->trang_thai, $don->phuong_thuc) }}</span>
                 </td>
                 <td>
-                  <form class="inline-form" method="post" action="{{ route('admin.don-hang.trang-thai') }}">
-                    @csrf
-                    <input type="hidden" name="don_id" value="{{ $don->id }}">
-                    <label class="sr-only" for="st-{{ $don->id }}">Trạng thái</label>
-                    <select id="st-{{ $don->id }}" name="trang_thai">
-                      @foreach (['Pending', 'Processing', 'Shipped', 'Cancelled'] as $tt)
-                        <option value="{{ $tt }}" @selected($don->trang_thai === $tt)>{{ \App\Support\AuraHelper::nhanTrangThaiDon($tt) }}</option>
-                      @endforeach
-                    </select>
-                    <button type="submit" class="btn-sm">Lưu</button>
-                  </form>
+                  <div class="order-step-actions">
+                    @if ($don->trang_thai === 'Pending')
+                      <button type="button" class="btn-step btn-step-blue" data-order-action data-don-id="{{ $don->id }}" data-status="Processing">Xác nhận</button>
+                      <button type="button" class="btn-step btn-step-red" data-order-action data-don-id="{{ $don->id }}" data-status="Cancelled">Hủy</button>
+                    @elseif ($don->trang_thai === 'Processing')
+                      <button type="button" class="btn-step btn-step-green" data-order-action data-don-id="{{ $don->id }}" data-status="Shipped">Giao hàng</button>
+                      <button type="button" class="btn-step btn-step-red" data-order-action data-don-id="{{ $don->id }}" data-status="Cancelled">Hủy</button>
+                    @elseif ($don->trang_thai === 'Shipped')
+                      <span class="step-done">Hoàn tất</span>
+                    @else
+                      <button type="button" class="btn-step" data-order-action data-don-id="{{ $don->id }}" data-status="Pending">Mở lại</button>
+                    @endif
+                  </div>
                 </td>
               </tr>
             @endforeach
@@ -247,6 +353,78 @@
                 </td>
               </tr>
             @endforeach
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  @elseif ($tab === 'khach-hang')
+    <section class="admin-card">
+      <h2>Danh sách tài khoản khách hàng ({{ $tongKh }})</h2>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Họ tên</th>
+              <th>Email</th>
+              <th>Vai trò</th>
+              <th>Số đơn</th>
+              <th>Tổng chi tiêu</th>
+              <th>Ngày tạo</th>
+            </tr>
+          </thead>
+          <tbody>
+            @foreach ($dsKhachHang as $kh)
+              <tr>
+                <td>#{{ $kh->id }}</td>
+                <td><strong>{{ $kh->ho_ten }}</strong></td>
+                <td>{{ $kh->email }}</td>
+                <td>
+                  <span class="badge {{ $kh->laQuanTri() ? 'badge-amber' : 'badge-green' }}">
+                    {{ $kh->laQuanTri() ? 'Quản trị' : 'Khách hàng' }}
+                  </span>
+                </td>
+                <td>{{ (int) $kh->don_hangs_count }}</td>
+                <td><strong>{{ \App\Support\AuraHelper::vnd((int) ($kh->tong_chi_tieu ?? 0)) }}</strong></td>
+                <td>{{ $kh->ngay_tao ?? '—' }}</td>
+              </tr>
+            @endforeach
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  @elseif ($tab === 'sepay')
+    <section class="admin-card">
+      <h2>Lịch sử đối soát chuyển khoản tự động (SePay Webhook)</h2>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>SePay ID</th>
+              <th>Ngân hàng</th>
+              <th>Mã đơn</th>
+              <th>Số tiền</th>
+              <th>Nội dung CK</th>
+              <th>Mã tham chiếu</th>
+              <th>Thời gian GD</th>
+            </tr>
+          </thead>
+          <tbody>
+            @forelse ($dsSepay as $gd)
+              <tr>
+                <td>#{{ $gd->sepay_id }}</td>
+                <td>{{ $gd->cong_thanh_toan ?? '—' }}</td>
+                <td><strong>{{ $gd->ma_don ? '#' . $gd->ma_don : '—' }}</strong></td>
+                <td><strong style="color: var(--green);">{{ \App\Support\AuraHelper::vnd((int) $gd->so_tien) }}</strong></td>
+                <td>{{ $gd->noi_dung }}</td>
+                <td><small>{{ $gd->ma_tham_chieu ?? '—' }}</small></td>
+                <td>{{ $gd->ngay_giao_dich ?? $gd->ngay_nhan }}</td>
+              </tr>
+            @empty
+              <tr><td colspan="7">Chưa có giao dịch SePay nào được ghi nhận.</td></tr>
+            @endforelse
           </tbody>
         </table>
       </div>

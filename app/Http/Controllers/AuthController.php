@@ -103,4 +103,51 @@ class AuthController extends Controller
 
         return redirect()->route('home');
     }
+
+    public function showProfile(Request $request)
+    {
+        return view('auth.profile', ['nd' => $request->user()]);
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $validated = $request->validate([
+            'ho_ten' => ['required', 'string', 'min:2', 'max:100'],
+        ], [
+            'ho_ten.required' => 'Họ tên phải từ 2 – 100 ký tự',
+            'ho_ten.min'      => 'Họ tên phải từ 2 – 100 ký tự',
+            'ho_ten.max'      => 'Họ tên phải từ 2 – 100 ký tự',
+        ]);
+
+        $nd = $request->user();
+        $nd->ho_ten = trim($validated['ho_ten']);
+        $nd->save();
+
+        return redirect()->route('tai-khoan.show')->with('flash', 'Đã cập nhật thông tin tài khoản.');
+    }
+
+    public function updatePassword(Request $request)
+    {
+        $validated = $request->validate([
+            'mat_khau_cu'  => ['required', 'string'],
+            'mat_khau_moi' => ['required', 'string', 'min:8'],
+            'xac_nhan_moi' => ['required', 'same:mat_khau_moi'],
+        ], [
+            'mat_khau_cu.required'  => 'Vui lòng nhập mật khẩu hiện tại',
+            'mat_khau_moi.required' => 'Mật khẩu mới phải có ít nhất 8 ký tự',
+            'mat_khau_moi.min'      => 'Mật khẩu mới phải có ít nhất 8 ký tự',
+            'xac_nhan_moi.required' => 'Mật khẩu xác nhận không khớp',
+            'xac_nhan_moi.same'     => 'Mật khẩu xác nhận không khớp',
+        ]);
+
+        $nd = $request->user();
+        if (!Hash::check($validated['mat_khau_cu'], $nd->mat_khau)) {
+            return back()->withErrors(['mat_khau_cu' => 'Mật khẩu hiện tại không đúng.']);
+        }
+
+        $nd->mat_khau = Hash::make($validated['mat_khau_moi']);
+        $nd->save();
+
+        return redirect()->route('tai-khoan.show')->with('flash', 'Đổi mật khẩu thành công!');
+    }
 }
