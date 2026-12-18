@@ -1,58 +1,77 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# AURA STUDIO — Website Thương mại Điện tử Thời trang
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Website bán quần áo thời trang **AURA STUDIO** xây dựng trên nền tảng **Laravel 12 (PHP 8.3)** và **MySQL 8.4**, tích hợp thanh toán tự động **VietQR (SePay Webhook)**, **mã giảm giá dùng 1 lần**, địa giới **63 tỉnh/thành phố Việt Nam**, bảng điều khiển quản trị có **biểu đồ thống kê & xử lý đơn hàng 1 chạm**, và đóng gói triển khai trên **Render.com + Aiven Cloud MySQL**.
 
-## About Laravel
+- **Website trực tuyến:** https://aura-studio-dacn.onrender.com
+- **Kho lưu trữ GitHub:** https://github.com/biidicodedao/DoAnChuyenNganh
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Tính năng chính
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Phân hệ Khách hàng (Storefront)
+- **Trang chủ & Danh mục sản phẩm:** Hiển thị sản phẩm nổi bật, tìm kiếm tức thời (`/api/san-pham`), lọc theo danh mục, giới tính, khoảng giá, sắp xếp và phân trang.
+- **Chi tiết sản phẩm:** Thư viện tối đa 6 góc ảnh thực tế, chọn biến thể Size/Màu sắc, kiểm tra tồn kho theo thời gian thực.
+- **Giỏ hàng & Đặt hàng 2 cột:** Quản lý giỏ hàng theo Session, kiểm tra tổng tồn kho theo biến thể; chọn đầy đủ **63 tỉnh/thành phố Việt Nam** kèm tự động nạp **Quận/Huyện** và **Phường/Xã** (`provinces.open-api.vn`); áp dụng **mã giảm giá dùng 1 lần**.
+- **Thanh toán tự động VietQR + SePay Webhook:** Sau khi tạo đơn chọn *Chuyển khoản ngân hàng*, hệ thống hiển thị mã VietQR gắn sẵn mã đơn `AURA-XXXXXX` và tự động cập nhật trạng thái đơn hàng ngay khi nhận webhook biến động số dư từ SePay (kèm polling mỗi 4 giây).
+- **Quản lý đơn hàng & Tài khoản:** Theo dõi đơn hàng bằng tiếng Việt, tự hủy đơn đang `Chờ thanh toán / Chờ xác nhận` (tự động hoàn tồn kho & mã giảm giá), đổi mật khẩu tại `/tai-khoan`.
+- **Responsive Desktop & Mobile:** Tối ưu giao diện điện thoại ($\le 767\text{px}$) với thanh header 3 cụm và lưới sản phẩm 2 cột.
 
-## Learning Laravel
+### Phân hệ Quản trị (`/quan-tri`)
+- **Tổng quan & Biểu đồ:** 5 thẻ KPI (Doanh thu, Đơn hàng, Khách hàng, Tiền về qua SePay, Sản phẩm), Biểu đồ cột Doanh thu 10 ngày gần nhất và Biểu đồ tròn Tỷ lệ trạng thái đơn hàng bằng SVG (có chú thích màu & tooltip tức thời), cảnh báo tồn kho thấp.
+- **Xử lý đơn hàng 1 chạm:** Lọc theo trạng thái, tìm kiếm tức thời và cập nhật trạng thái (`Xác nhận` → `Giao hàng` / `Hủy`) qua AJAX không tải lại trang.
+- **Quản lý Sản phẩm, Mã giảm giá, Khách hàng, Giao dịch SePay & Liên hệ.**
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+---
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Công nghệ sử dụng
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+- **Backend:** PHP 8.3, Laravel 12, Eloquent ORM, DB Transactions (`lockForUpdate`)
+- **Cơ sở dữ liệu:** MySQL 8.4 (Aiven Cloud SSL/TLS) / SQLite (Local/Test)
+- **Frontend:** Blade Templates, HTML5, CSS3 Responsive, Vanilla JavaScript ES6+
+- **Thanh toán & Địa giới:** VietQR (`img.vietqr.io`), SePay Webhook, Vietnam Provinces Open API
+- **Kiểm thử & Triển khai:** PHPUnit 12, Docker (`php:8.3-apache`), Render.com
 
-## Agentic Development
+---
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Cài đặt & Chạy trên máy cá nhân (Local)
 
 ```bash
-composer require laravel/boost --dev
+# 1. Cài đặt thư viện phụ thuộc
+composer install
 
-php artisan boost:install
+# 2. Tạo file cấu hình môi trường .env
+copy .env.example .env
+php artisan key:generate
+
+# 3. Khởi tạo cơ sở dữ liệu và dữ liệu mẫu
+php artisan migrate --seed
+
+# 4. Chạy bộ kiểm thử tự động PHPUnit
+.\vendor\bin\phpunit --testdox
+
+# 5. Khởi chạy server phát triển
+php artisan serve --port=8000
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## Triển khai trên Render (Docker + Aiven MySQL)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+1. Kết nối repository GitHub với **Web Service (Docker)** trên Render (cấu hình sẵn trong `Dockerfile`, `docker-entrypoint.sh`, `render.yaml`).
+2. Thiết lập các biến môi trường trong tab **Environment** trên Render:
+   - `APP_NAME="AURA STUDIO"`, `APP_ENV=production`, `APP_DEBUG=false`, `APP_KEY=...`, `APP_URL=https://<your-service>.onrender.com`
+   - `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `MYSQL_ATTR_SSL_CA=/etc/ssl/certs/ca-certificates.crt`
+   - `SESSION_DRIVER=database`, `CACHE_STORE=database`, `LOG_CHANNEL=stderr`
+   - `VIETQR_BANK`, `VIETQR_ACCOUNT`, `VIETQR_NAME`, `SEPAY_API_KEY`
+3. Cấu hình Webhook trên `my.sepay.vn` trỏ về `https://<your-service>.onrender.com/api/sepay-webhook` với phương thức xác thực `API Key` khớp biến `SEPAY_API_KEY`.
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Tài khoản kiểm thử
 
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Vai trò | Email | Mật khẩu |
+| :--- | :--- | :--- |
+| **Quản trị viên (Admin)** | `admin@aurastudio.vn` | `matkhau123` |
+| **Khách hàng mẫu 1** | `lan@aurastudio.vn` | `matkhau123` |
+| **Khách hàng mẫu 2** | `an@aurastudio.vn` | `matkhau123` |
