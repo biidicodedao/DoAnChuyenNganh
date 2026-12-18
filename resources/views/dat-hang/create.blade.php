@@ -100,7 +100,7 @@
       <section class="checkout-card">
         <h2 class="checkout-card-title">Phương thức thanh toán</h2>
         <div class="pay-options">
-          <label class="pay-option {{ $phuongThuc === 'COD' ? 'is-selected' : '' ?>">
+          <label class="pay-option {{ $phuongThuc === 'COD' ? 'is-selected' : '' }}">
             <input type="radio" name="phuong_thuc" value="COD" @checked($phuongThuc === 'COD')>
             <div>
               <strong>Thanh toán khi giao hàng (COD)</strong>
@@ -108,7 +108,7 @@
             </div>
           </label>
 
-          <label class="pay-option {{ $phuongThuc === 'BANK_TRANSFER' ? 'is-selected' : '' ?>">
+          <label class="pay-option {{ $phuongThuc === 'BANK_TRANSFER' ? 'is-selected' : '' }}">
             <input type="radio" name="phuong_thuc" value="BANK_TRANSFER" @checked($phuongThuc === 'BANK_TRANSFER')>
             <div>
               <strong>Chuyển khoản qua ngân hàng (VietQR · Tự động xác nhận)</strong>

@@ -96,6 +96,8 @@ class AuraStudioTest extends TestCase
             'id' => $sp->id, 'sl' => 2, 'kich_co' => 'L', 'mau_sac' => '#171717',
         ])->assertOk();
 
+        $this->actingAs($customer)->get('/dat-hang')->assertOk();
+
         $res = $this->actingAs($customer)->post('/dat-hang', [
             'ho_ten'      => 'Nguyễn Thị Lan',
             'sdt'         => '0905123456',
