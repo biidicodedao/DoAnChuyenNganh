@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: aura-studio
+    runtime: docker
+    region: singapore
+    plan: free
+    envVars:
+      - key: APP_NAME
+        value: "AURA STUDIO"
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true
+      - key: APP_URL
+        sync: false
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_DATABASE
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: MYSQL_ATTR_SSL_CA
+        value: /etc/ssl/certs/ca-certificates.crt
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: VIETQR_BANK
+        value: "TPB"
+      - key: VIETQR_ACCOUNT
+        value: "13012062204"
+      - key: VIETQR_NAME
+        value: "DINH TRINH NGOC HUNG"
+      - key: SEPAY_API_KEY
+        sync: false
