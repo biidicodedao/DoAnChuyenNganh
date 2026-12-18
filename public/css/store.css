@@ -617,8 +617,8 @@ textarea:focus-visible {
 /* DETAIL PAGE (Gallery left + Pill Variants right) */
 .detail-grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 36px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
 }
 
 @media (min-width: 768px) {
@@ -633,6 +633,8 @@ textarea:focus-visible {
   display: flex;
   flex-direction: column-reverse;
   gap: 14px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 @media (min-width: 768px) {
@@ -647,6 +649,7 @@ textarea:focus-visible {
   flex-direction: row;
   gap: 10px;
   overflow-x: auto;
+  max-width: 100%;
 }
 
 @media (min-width: 768px) {
@@ -660,6 +663,7 @@ textarea:focus-visible {
 .thumb-btn {
   width: 68px;
   height: 88px;
+  flex-shrink: 0;
   padding: 0;
   border: 1px solid var(--line);
   background: var(--soft);
@@ -1869,6 +1873,20 @@ textarea:focus-visible {
   .cart-summary {
     padding: 16px;
     max-width: 100%;
+  }
+
+  .detail-info,
+  .variant-form,
+  .detail-actions {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .detail-actions .primary-button,
+  .detail-actions .secondary-button {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   .coupon-input-row {
