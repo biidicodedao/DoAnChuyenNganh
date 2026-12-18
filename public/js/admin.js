@@ -21,6 +21,38 @@ function showAdminToast(msg, isError = false) {
   toast._timer = setTimeout(() => toast.classList.remove('is-visible'), 3200);
 }
 
+// Tooltip nổi tức thời khi di chuột vào biểu đồ
+let chartTooltip = null;
+function getChartTooltip() {
+  if (!chartTooltip) {
+    chartTooltip = document.createElement('div');
+    chartTooltip.className = 'chart-tooltip';
+    chartTooltip.hidden = true;
+    document.body.appendChild(chartTooltip);
+  }
+  return chartTooltip;
+}
+
+function bindChartTooltips(container) {
+  if (!container) return;
+  const tip = getChartTooltip();
+  container.querySelectorAll('[data-tip-title]').forEach((el) => {
+    el.addEventListener('mouseenter', () => {
+      const title = el.dataset.tipTitle || '';
+      const sub = el.dataset.tipSub || '';
+      tip.innerHTML = `<strong>${title}</strong>${sub ? `<span>${sub}</span>` : ''}`;
+      tip.hidden = false;
+    });
+    el.addEventListener('mousemove', (e) => {
+      tip.style.left = `${e.clientX + 12}px`;
+      tip.style.top = `${e.clientY - 12}px`;
+    });
+    el.addEventListener('mouseleave', () => {
+      tip.hidden = true;
+    });
+  });
+}
+
 // 1. Vẽ biểu đồ cột Doanh thu theo ngày (SVG thuần, tương thích CSP)
 const revCanvas = document.getElementById('chart-revenue');
 if (revCanvas) {
@@ -56,17 +88,18 @@ if (revCanvas) {
       const x = padL + idx * stepW + (stepW - barW) / 2;
       const y = padT + plotH - h;
       const ngayLabel = String(d.ngay || '').slice(5).replace('-', '/');
+      const shortVal = val >= 1000000 ? `${(val / 1000000).toFixed(2)}M` : `${Math.round(val / 1000)}k`;
       barsSvg += `
-        <g class="chart-bar-group">
-          <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="4" fill="#171717">
-            <title>${d.ngay}: ${formatVnd(val)} (${d.so_don} đơn)</title>
-          </rect>
+        <g class="chart-bar-group" data-tip-title="Ngày ${ngayLabel} (${d.ngay})" data-tip-sub="Doanh thu: ${formatVnd(val)} · ${d.so_don} đơn">
+          <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="4" fill="#171717" />
+          <text x="${x + barW / 2}" y="${Math.max(12, y - 6)}" text-anchor="middle" font-size="10" font-weight="600" fill="#171717">${shortVal}</text>
           <text x="${x + barW / 2}" y="${H - 12}" text-anchor="middle" font-size="10" fill="#6b7280">${ngayLabel}</text>
         </g>
       `;
     });
 
     revCanvas.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="svg-chart" role="img" aria-label="Biểu đồ doanh thu theo ngày">${gridSvg}${barsSvg}</svg>`;
+    bindChartTooltips(revCanvas);
   }
 }
 
@@ -90,17 +123,30 @@ if (statusCanvas) {
       const count = Number(item.count) || 0;
       if (count <= 0) return;
       const dash = (count / total) * circ;
-      arcs += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${item.color}" stroke-width="22" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})"><title>${item.label}: ${count} đơn</title></circle>`;
+      const pct = Math.round((count / total) * 100);
+      arcs += `<circle class="donut-arc" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${item.color}" stroke-width="22" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})" data-tip-title="${item.label}" data-tip-sub="${count} đơn hàng (${pct}%)" />`;
       offset += dash;
     });
 
-    const legend = stats.map((item) => `
-      <div class="donut-legend-item">
-        <span class="donut-dot" style="background:${item.color}"></span>
-        <span>${item.label}</span>
-        <strong>${item.count}</strong>
-      </div>
-    `).join('');
+    const dotClassMap = {
+      Pending: 'dot-pending',
+      Processing: 'dot-processing',
+      Shipped: 'dot-shipped',
+      Cancelled: 'dot-cancelled',
+    };
+
+    const legend = stats.map((item) => {
+      const count = Number(item.count) || 0;
+      const pct = Math.round((count / total) * 100);
+      const dotCls = dotClassMap[item.key] || 'dot-pending';
+      return `
+        <div class="donut-legend-item" data-tip-title="${item.label}" data-tip-sub="${count} đơn hàng (${pct}%)">
+          <span class="donut-dot ${dotCls}"></span>
+          <span>${item.label}</span>
+          <strong>${count} (${pct}%)</strong>
+        </div>
+      `;
+    }).join('');
 
     statusCanvas.innerHTML = `
       <div class="donut-wrap">
@@ -112,6 +158,7 @@ if (statusCanvas) {
         <div class="donut-legend">${legend}</div>
       </div>
     `;
+    bindChartTooltips(statusCanvas);
   }
 }
 

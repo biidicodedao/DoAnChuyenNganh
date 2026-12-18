@@ -193,6 +193,59 @@
   flex-shrink: 0;
 }
 
+.dot-pending { background: #d97706; }
+.dot-processing { background: #2563eb; }
+.dot-shipped { background: #16a34a; }
+.dot-cancelled { background: #dc2626; }
+
+.donut-arc,
+.chart-bar-group {
+  cursor: pointer;
+}
+
+.donut-arc {
+  transition: opacity 0.15s ease;
+}
+
+.donut-arc:hover {
+  opacity: 0.8;
+}
+
+.donut-legend-item {
+  cursor: default;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+.donut-legend-item:hover {
+  background: var(--soft);
+}
+
+.chart-tooltip {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  background: #171717;
+  color: #ffffff;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  transform: translateY(-100%);
+}
+
+.chart-tooltip strong {
+  display: block;
+  font-size: 12px;
+}
+
+.chart-tooltip span {
+  display: block;
+  color: #d1d5db;
+  font-size: 11px;
+}
+
 .orders-toolbar {
   display: flex;
   flex-wrap: wrap;
