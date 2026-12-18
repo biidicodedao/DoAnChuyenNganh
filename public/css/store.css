@@ -1759,29 +1759,60 @@ textarea:focus-visible {
   }
 
   .site-header {
-    padding: 10px 14px;
+    min-height: 56px;
+    padding: 8px 14px;
     gap: 8px;
   }
 
-  .brand {
-    font-size: 13px;
-    letter-spacing: 0.14em;
-    margin-right: auto;
+  .nut-menu {
+    order: 1;
+    background: transparent;
+    border: 0;
+    padding: 6px 4px;
+    color: var(--ink);
   }
 
-  .nut-menu {
-    padding: 6px 10px;
-    font-size: 12px;
+  .brand {
+    order: 2;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .header-actions {
+    order: 3;
+    margin-left: auto;
+  }
+
+  .main-nav {
+    order: 4;
   }
 
   .action-pill {
-    padding: 3px 6px;
-    gap: 2px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    height: auto;
+    padding: 0;
+    gap: 12px;
   }
 
   .pill-icon {
-    width: 32px;
-    height: 32px;
+    width: 24px;
+    height: 24px;
+    color: var(--ink);
+  }
+
+  .pill-badge {
+    background: var(--ink);
+    color: #ffffff;
+    top: -4px;
+    right: -6px;
   }
 
   .user-popover,
@@ -1804,7 +1835,22 @@ textarea:focus-visible {
 
   .products-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 12px;
+    gap: 20px 12px;
+  }
+
+  .product-thumb {
+    aspect-ratio: 1 / 1.12;
+  }
+
+  .product-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 13px;
+  }
+
+  .product-price {
+    font-size: 13px;
   }
 
   .filter-bar {

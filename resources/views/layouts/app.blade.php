@@ -21,7 +21,10 @@
     <a href="{{ route('home') }}" class="brand" aria-label="AURA STUDIO Trang chủ">AURA STUDIO</a>
 
     <button type="button" class="nut-menu" aria-label="Mở menu" aria-expanded="false" aria-controls="main-nav">
-      ☰ Menu
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <path d="M4 7h16M4 12h16M4 17h16" />
+      </svg>
+      <span class="sr-only">Menu</span>
     </button>
 
     <nav id="main-nav" class="main-nav" aria-label="Điều hướng chính">
