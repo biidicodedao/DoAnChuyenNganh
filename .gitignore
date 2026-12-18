@@ -25,4 +25,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
-~$*.docx
+*.docx
+*.zip
+AGENTS.md
+CLAUDE.md
