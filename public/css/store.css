@@ -1748,3 +1748,89 @@ textarea:focus-visible {
   cursor: pointer;
   color: var(--red);
 }
+
+/* ============================================================================
+   MOBILE POLISH (<= 767px)
+   ========================================================================= */
+@media (max-width: 767px) {
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
+  .site-header {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .brand {
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    margin-right: auto;
+  }
+
+  .nut-menu {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .action-pill {
+    padding: 3px 6px;
+    gap: 2px;
+  }
+
+  .pill-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .user-popover,
+  .search-popover {
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-width: calc(100vw - 24px);
+  }
+
+  .page-container,
+  .collection-section {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .page-title {
+    font-size: 24px;
+  }
+
+  .products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 12px;
+  }
+
+  .filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-bar > * {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .checkout-card,
+  .auth-card,
+  .contact-card,
+  .cart-summary {
+    padding: 16px;
+    max-width: 100%;
+  }
+
+  .coupon-input-row {
+    flex-direction: column;
+  }
+
+  .footer-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
