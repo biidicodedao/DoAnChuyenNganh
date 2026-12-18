@@ -29,3 +29,4 @@ Thumbs.db
 *.zip
 AGENTS.md
 CLAUDE.md
+/database/legacy/
