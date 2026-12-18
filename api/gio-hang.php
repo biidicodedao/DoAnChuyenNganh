@@ -61,12 +61,17 @@ $sp = $kho->timTheoId($id);
 if ($sp === null) {
     traJson(['loi' => 'Không tìm thấy sản phẩm'], 404);
 }
-if ($sl > $sp->tonKho) {
-    traJson(['loi' => "Sản phẩm chỉ còn {$sp->tonKho} món trong kho"], 422);
+
+$daCoTrongGio = $gio->soLuongSanPham($sp->id);
+if ($daCoTrongGio + $sl > $sp->tonKho) {
+    $conLai = max(0, $sp->tonKho - $daCoTrongGio);
+    traJson(['loi' => "Sản phẩm chỉ còn {$sp->tonKho} món trong kho (đã có {$daCoTrongGio} trong giỏ, thêm tối đa {$conLai})"], 422);
 }
 
-$kichCo = is_string($data['kich_co'] ?? null) && $data['kich_co'] !== '' ? $data['kich_co'] : ($sp->kichCo[0] ?? 'M');
-$mauSac = is_string($data['mau_sac'] ?? null) && $data['mau_sac'] !== '' ? $data['mau_sac'] : ($sp->mauSac[0] ?? '#171717');
+$kichCoReq = is_string($data['kich_co'] ?? null) ? $data['kich_co'] : '';
+$mauSacReq = is_string($data['mau_sac'] ?? null) ? $data['mau_sac'] : '';
+$kichCo = in_array($kichCoReq, $sp->kichCo, true) ? $kichCoReq : ($sp->kichCo[0] ?? 'M');
+$mauSac = in_array($mauSacReq, $sp->mauSac, true) ? $mauSacReq : ($sp->mauSac[0] ?? '#171717');
 
 $gio->them($sp->id, $sl, $kichCo, $mauSac);
 

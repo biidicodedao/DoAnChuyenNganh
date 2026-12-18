@@ -16,9 +16,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && chuoi($_POST['hanh_dong'] ?? '') ==
     $choPhep   = ['Pending', 'Processing', 'Shipped', 'Cancelled'];
 
     if ($donId !== false && in_array($trangThai, $choPhep, true)) {
-        $st = db()->prepare('UPDATE don_hang SET trang_thai = ? WHERE id = ?');
-        $st->execute([$trangThai, $donId]);
-        $_SESSION['flash'] = "Đã cập nhật trạng thái đơn #$donId thành " . nhanTrangThaiDon($trangThai) . '.';
+        $pdo = db();
+        $pdo->beginTransaction();
+        try {
+            $stCu = $pdo->prepare('SELECT trang_thai FROM don_hang WHERE id = ? FOR UPDATE');
+            $stCu->execute([$donId]);
+            $donCu = $stCu->fetch();
+
+            if ($donCu !== false) {
+                $trangThaiCu = $donCu['trang_thai'];
+                if ($trangThai === 'Cancelled' && $trangThaiCu !== 'Cancelled') {
+                    // Hoàn lại tồn kho khi hủy đơn hàng
+                    $stCt = $pdo->prepare('SELECT san_pham_id, so_luong FROM chi_tiet_don WHERE don_hang_id = ?');
+                    $stCt->execute([$donId]);
+                    $stHoan = $pdo->prepare('UPDATE san_pham SET ton_kho = ton_kho + ? WHERE id = ?');
+                    foreach ($stCt->fetchAll() as $ct) {
+                        $stHoan->execute([(int) $ct['so_luong'], (int) $ct['san_pham_id']]);
+                    }
+                } elseif ($trangThaiCu === 'Cancelled' && $trangThai !== 'Cancelled') {
+                    // Khôi phục đơn từ trạng thái đã hủy: trừ lại tồn kho nếu đủ
+                    $stCt = $pdo->prepare('SELECT san_pham_id, so_luong FROM chi_tiet_don WHERE don_hang_id = ?');
+                    $stCt->execute([$donId]);
+                    $stTru = $pdo->prepare('UPDATE san_pham SET ton_kho = ton_kho - ? WHERE id = ? AND ton_kho >= ?');
+                    foreach ($stCt->fetchAll() as $ct) {
+                        $stTru->execute([(int) $ct['so_luong'], (int) $ct['san_pham_id'], (int) $ct['so_luong']]);
+                        if ($stTru->rowCount() !== 1) {
+                            throw new RuntimeException('Không đủ tồn kho để khôi phục đơn hàng này.');
+                        }
+                    }
+                }
+
+                $st = $pdo->prepare('UPDATE don_hang SET trang_thai = ? WHERE id = ?');
+                $st->execute([$trangThai, $donId]);
+                $pdo->commit();
+                $_SESSION['flash'] = "Đã cập nhật trạng thái đơn #$donId thành " . nhanTrangThaiDon($trangThai) . '.';
+            } else {
+                $pdo->rollBack();
+            }
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            $_SESSION['flash'] = $e instanceof RuntimeException ? $e->getMessage() : 'Không thể cập nhật trạng thái đơn hàng.';
+        }
     }
     header('Location: quan-tri.php?tab=don-hang');
     exit;
@@ -191,106 +231,7 @@ require __DIR__ . '/inc/header.php';
                     <span class="badge badge-red">Hết hàng (0)</span>
                   <?php elseif ((int) $sp['ton_kho'] <= 10): ?>
                     <span class="badge badge-amber">Sắp hết (<?= (int) $sp['ton_kho'] ?>)</span>
-                  <?php elseif ($tab === 'ma-giam-gia'): ?>
-    <section class="admin-card">
-      <h2>Tạo mã giảm giá mới (dùng 1 lần)</h2>
-      <form class="coupon-admin-form" method="post" action="quan-tri.php?tab=ma-giam-gia">
-        <?= csrfField() ?>
-        <input type="hidden" name="hanh_dong" value="tao_ma_giam">
-        <div class="checkout-row-2">
-          <div class="form-field">
-            <label for="mg-ma">Mã giảm giá (để trống để tự sinh)</label>
-            <input id="mg-ma" type="text" name="ma" placeholder="VD: VIP2026 hoặc để trống" maxlength="32">
-          </div>
-          <div class="form-field">
-            <label for="mg-loai">Loại giảm</label>
-            <select id="mg-loai" name="loai">
-              <option value="phan_tram">Theo phần trăm (%)</option>
-              <option value="so_tien">Số tiền cố định (VNĐ)</option>
-            </select>
-          </div>
-        </div>
-        <div class="checkout-row-2">
-          <div class="form-field">
-            <label for="mg-giatri">Giá trị giảm (% hoặc VNĐ) *</label>
-            <input id="mg-giatri" type="number" name="gia_tri" min="1" placeholder="VD: 10 (cho 10%) hoặc 50000" required>
-          </div>
-          <div class="form-field">
-            <label for="mg-toida">Giảm tối đa (VNĐ, nếu giảm %)</label>
-            <input id="mg-toida" type="number" name="giam_toi_da" min="1000" step="1000" placeholder="Tùy chọn, VD: 100000">
-          </div>
-        </div>
-        <div class="checkout-row-2">
-          <div class="form-field">
-            <label for="mg-toithieu">Đơn hàng tối thiểu (VNĐ)</label>
-            <input id="mg-toithieu" type="number" name="don_toi_thieu" min="0" step="1000" value="0">
-          </div>
-          <div class="form-field">
-            <label for="mg-hethan">Hạn sử dụng (tùy chọn)</label>
-            <input id="mg-hethan" type="date" name="ngay_het_han">
-          </div>
-        </div>
-        <button type="submit" class="primary-button">+ Tạo mã giảm giá</button>
-      </form>
-    </section>
-
-    <section class="admin-card">
-      <h2>Danh sách mã giảm giá</h2>
-      <div class="table-scroll">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Mã</th>
-              <th>Mức giảm</th>
-              <th>Đơn tối thiểu</th>
-              <th>Hạn dùng</th>
-              <th>Trạng thái</th>
-              <th>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            <?php if (empty($dsMaGiam)): ?>
-              <tr><td colspan="6">Chưa có mã giảm giá nào.</td></tr>
-            <?php endif; ?>
-            <?php foreach ($dsMaGiam as $mg): ?>
-              <tr>
-                <td><strong><?= e($mg['ma']) ?></strong></td>
-                <td>
-                  <?php if ($mg['loai'] === 'phan_tram'): ?>
-                    <?= (int) $mg['gia_tri'] ?>%<?= !empty($mg['giam_toi_da']) ? ' (tối đa ' . vnd((int) $mg['giam_toi_da']) . ')' : '' ?>
                   <?php else: ?>
-                    <?= vnd((int) $mg['gia_tri']) ?>
-                  <?php endif; ?>
-                </td>
-                <td><?= vnd((int) $mg['don_toi_thieu']) ?></td>
-                <td><?= !empty($mg['ngay_het_han']) ? e($mg['ngay_het_han']) : 'Không giới hạn' ?></td>
-                <td>
-                  <?php if ((int) $mg['da_su_dung'] === 1): ?>
-                    <span class="badge badge-red">Đã dùng<?= !empty($mg['ma_don']) ? ' (#' . e($mg['ma_don']) . ')' : '' ?></span>
-                  <?php else: ?>
-                    <span class="badge badge-green">Chưa dùng</span>
-                  <?php endif; ?>
-                </td>
-                <td>
-                  <?php if ((int) $mg['da_su_dung'] === 0): ?>
-                    <form class="inline-form" method="post" action="quan-tri.php?tab=ma-giam-gia">
-                      <?= csrfField() ?>
-                      <input type="hidden" name="hanh_dong" value="xoa_ma_giam">
-                      <input type="hidden" name="ma_id" value="<?= (int) $mg['id'] ?>">
-                      <button type="submit" class="btn-sm">Xóa</button>
-                    </form>
-                  <?php else: ?>
-                    —
-                  <?php endif; ?>
-                </td>
-              </tr>
-            <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-  <?php else: ?>
                     <span class="badge badge-green"><?= (int) $sp['ton_kho'] ?></span>
                   <?php endif; ?>
                 </td>
@@ -493,106 +434,7 @@ require __DIR__ . '/inc/header.php';
                     <a href="uploads/<?= e($lh['anh']) ?>" target="_blank" rel="noopener">
                       <img class="contact-thumb" src="uploads/<?= e($lh['anh']) ?>" alt="Ảnh đính kèm liên hệ">
                     </a>
-                  <?php elseif ($tab === 'ma-giam-gia'): ?>
-    <section class="admin-card">
-      <h2>Tạo mã giảm giá mới (dùng 1 lần)</h2>
-      <form class="coupon-admin-form" method="post" action="quan-tri.php?tab=ma-giam-gia">
-        <?= csrfField() ?>
-        <input type="hidden" name="hanh_dong" value="tao_ma_giam">
-        <div class="checkout-row-2">
-          <div class="form-field">
-            <label for="mg-ma">Mã giảm giá (để trống để tự sinh)</label>
-            <input id="mg-ma" type="text" name="ma" placeholder="VD: VIP2026 hoặc để trống" maxlength="32">
-          </div>
-          <div class="form-field">
-            <label for="mg-loai">Loại giảm</label>
-            <select id="mg-loai" name="loai">
-              <option value="phan_tram">Theo phần trăm (%)</option>
-              <option value="so_tien">Số tiền cố định (VNĐ)</option>
-            </select>
-          </div>
-        </div>
-        <div class="checkout-row-2">
-          <div class="form-field">
-            <label for="mg-giatri">Giá trị giảm (% hoặc VNĐ) *</label>
-            <input id="mg-giatri" type="number" name="gia_tri" min="1" placeholder="VD: 10 (cho 10%) hoặc 50000" required>
-          </div>
-          <div class="form-field">
-            <label for="mg-toida">Giảm tối đa (VNĐ, nếu giảm %)</label>
-            <input id="mg-toida" type="number" name="giam_toi_da" min="1000" step="1000" placeholder="Tùy chọn, VD: 100000">
-          </div>
-        </div>
-        <div class="checkout-row-2">
-          <div class="form-field">
-            <label for="mg-toithieu">Đơn hàng tối thiểu (VNĐ)</label>
-            <input id="mg-toithieu" type="number" name="don_toi_thieu" min="0" step="1000" value="0">
-          </div>
-          <div class="form-field">
-            <label for="mg-hethan">Hạn sử dụng (tùy chọn)</label>
-            <input id="mg-hethan" type="date" name="ngay_het_han">
-          </div>
-        </div>
-        <button type="submit" class="primary-button">+ Tạo mã giảm giá</button>
-      </form>
-    </section>
-
-    <section class="admin-card">
-      <h2>Danh sách mã giảm giá</h2>
-      <div class="table-scroll">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Mã</th>
-              <th>Mức giảm</th>
-              <th>Đơn tối thiểu</th>
-              <th>Hạn dùng</th>
-              <th>Trạng thái</th>
-              <th>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            <?php if (empty($dsMaGiam)): ?>
-              <tr><td colspan="6">Chưa có mã giảm giá nào.</td></tr>
-            <?php endif; ?>
-            <?php foreach ($dsMaGiam as $mg): ?>
-              <tr>
-                <td><strong><?= e($mg['ma']) ?></strong></td>
-                <td>
-                  <?php if ($mg['loai'] === 'phan_tram'): ?>
-                    <?= (int) $mg['gia_tri'] ?>%<?= !empty($mg['giam_toi_da']) ? ' (tối đa ' . vnd((int) $mg['giam_toi_da']) . ')' : '' ?>
                   <?php else: ?>
-                    <?= vnd((int) $mg['gia_tri']) ?>
-                  <?php endif; ?>
-                </td>
-                <td><?= vnd((int) $mg['don_toi_thieu']) ?></td>
-                <td><?= !empty($mg['ngay_het_han']) ? e($mg['ngay_het_han']) : 'Không giới hạn' ?></td>
-                <td>
-                  <?php if ((int) $mg['da_su_dung'] === 1): ?>
-                    <span class="badge badge-red">Đã dùng<?= !empty($mg['ma_don']) ? ' (#' . e($mg['ma_don']) . ')' : '' ?></span>
-                  <?php else: ?>
-                    <span class="badge badge-green">Chưa dùng</span>
-                  <?php endif; ?>
-                </td>
-                <td>
-                  <?php if ((int) $mg['da_su_dung'] === 0): ?>
-                    <form class="inline-form" method="post" action="quan-tri.php?tab=ma-giam-gia">
-                      <?= csrfField() ?>
-                      <input type="hidden" name="hanh_dong" value="xoa_ma_giam">
-                      <input type="hidden" name="ma_id" value="<?= (int) $mg['id'] ?>">
-                      <button type="submit" class="btn-sm">Xóa</button>
-                    </form>
-                  <?php else: ?>
-                    —
-                  <?php endif; ?>
-                </td>
-              </tr>
-            <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-  <?php else: ?>
                     —
                   <?php endif; ?>
                 </td>

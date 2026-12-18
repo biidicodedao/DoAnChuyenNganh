@@ -73,13 +73,14 @@ CREATE TABLE don_hang (
 -- 5. Bảng chi tiết đơn hàng (quan hệ n - n giữa don_hang và san_pham, khóa chính ghép)
 -- don_gia lưu lặp có chủ đích để giữ nguyên giá sản phẩm tại thời điểm khách đặt hàng
 CREATE TABLE chi_tiet_don (
+  id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   don_hang_id  INT UNSIGNED NOT NULL,
   san_pham_id  INT UNSIGNED NOT NULL,
   kich_co      VARCHAR(10) NOT NULL DEFAULT 'M',
   mau_sac      VARCHAR(30) NOT NULL DEFAULT '#171717',
   so_luong     SMALLINT UNSIGNED NOT NULL CHECK (so_luong >= 1),
   don_gia      INT UNSIGNED NOT NULL CHECK (don_gia >= 1000),
-  PRIMARY KEY (don_hang_id, san_pham_id),
+  UNIQUE KEY uq_don_sp_bien_the (don_hang_id, san_pham_id, kich_co, mau_sac),
   FOREIGN KEY (don_hang_id) REFERENCES don_hang(id) ON DELETE CASCADE,
   -- Không ghi ON DELETE: cấm xóa sản phẩm đã có trong đơn hàng (lỗi 1451)
   FOREIGN KEY (san_pham_id) REFERENCES san_pham(id)

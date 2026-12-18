@@ -78,7 +78,7 @@ require __DIR__ . '/inc/header.php';
             <?php foreach ($dsChiTiet as $ct): ?>
               <tr>
                 <td><strong><?= e($ct['ten']) ?></strong> (<?= e($ct['sku']) ?>)</td>
-                <td><?= e($ct['kich_co']) ?> · <?= e($ct['mau_sac']) ?></td>
+                <td><?= e($ct['kich_co']) ?> · <?= e(tenMau($ct['mau_sac'])) ?></td>
                 <td><?= (int) $ct['so_luong'] ?></td>
                 <td><?= vnd((int) $ct['don_gia']) ?></td>
                 <td><strong><?= vnd((int) $ct['don_gia'] * (int) $ct['so_luong']) ?></strong></td>

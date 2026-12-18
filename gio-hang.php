@@ -14,28 +14,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($hanhDong === 'them') {
         $id = filter_var(chuoi($_POST['id'] ?? ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $sl = filter_var(chuoi($_POST['sl'] ?? '1'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 99]]);
-        $sz = chuoi($_POST['kich_co'] ?? 'M');
-        $ms = chuoi($_POST['mau_sac'] ?? '#171717');
+        $sz = chuoi($_POST['kich_co'] ?? '');
+        $ms = chuoi($_POST['mau_sac'] ?? '');
 
         $sp = $id ? $kho->timTheoId($id) : null;
         if ($sp === null || $sl === false) {
             $_SESSION['flash'] = 'Sản phẩm hoặc số lượng không hợp lệ.';
-        } elseif ($sl > $sp->tonKho) {
-            $_SESSION['flash'] = "Sản phẩm \"{$sp->ten}\" chỉ còn {$sp->tonKho} món trong kho.";
         } else {
-            $gio->them($sp->id, $sl, $sz ?: 'M', $ms ?: '#171717');
-            if (isset($_POST['mua_ngay'])) {
-                header('Location: dat-hang.php');
-                exit;
+            $szHopLe = in_array($sz, $sp->kichCo, true) ? $sz : ($sp->kichCo[0] ?? 'M');
+            $msHopLe = in_array($ms, $sp->mauSac, true) ? $ms : ($sp->mauSac[0] ?? '#171717');
+            $daCoTrongGio = $gio->soLuongSanPham($sp->id);
+
+            if ($daCoTrongGio + $sl > $sp->tonKho) {
+                $conLai = max(0, $sp->tonKho - $daCoTrongGio);
+                $_SESSION['flash'] = "Sản phẩm \"{$sp->ten}\" chỉ còn {$sp->tonKho} món trong kho (bạn đã có {$daCoTrongGio} trong giỏ, có thể thêm tối đa {$conLai}).";
+            } else {
+                $gio->them($sp->id, $sl, $szHopLe, $msHopLe);
+                if (isset($_POST['mua_ngay'])) {
+                    header('Location: dat-hang.php');
+                    exit;
+                }
+                $_SESSION['flash'] = "Đã thêm \"{$sp->ten}\" vào giỏ hàng.";
             }
-            $_SESSION['flash'] = "Đã thêm \"{$sp->ten}\" vào giỏ hàng.";
         }
     } elseif ($hanhDong === 'cap_nhat') {
         $khoa = chuoi($_POST['khoa'] ?? '');
         $sl   = filter_var(chuoi($_POST['sl'] ?? '1'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 99]]);
-        if ($khoa !== '' && $sl !== false) {
-            $gio->capNhat($khoa, $sl);
-            $_SESSION['flash'] = 'Đã cập nhật số lượng giỏ hàng.';
+        $mucCu = $gio->tatCa()[$khoa] ?? null;
+        if ($khoa !== '' && $sl !== false && $mucCu !== null) {
+            if ($sl === 0) {
+                $gio->capNhat($khoa, 0);
+                $_SESSION['flash'] = 'Đã xóa sản phẩm khỏi giỏ hàng.';
+            } else {
+                $sp = $kho->timTheoId((int) $mucCu['san_pham_id']);
+                if ($sp === null) {
+                    $gio->xoa($khoa);
+                    $_SESSION['flash'] = 'Sản phẩm không còn tồn tại và đã được xóa khỏi giỏ.';
+                } else {
+                    $khacTrongGio = $gio->soLuongSanPham($sp->id, $khoa);
+                    if ($khacTrongGio + $sl > $sp->tonKho) {
+                        $_SESSION['flash'] = "Sản phẩm \"{$sp->ten}\" chỉ còn {$sp->tonKho} món trong kho.";
+                    } else {
+                        $gio->capNhat($khoa, $sl);
+                        $_SESSION['flash'] = 'Đã cập nhật số lượng giỏ hàng.';
+                    }
+                }
+            }
         }
     } elseif ($hanhDong === 'xoa') {
         $khoa = chuoi($_POST['khoa'] ?? '');
@@ -55,6 +79,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $mucGio = $gio->tatCa();
 $ids    = array_map(fn($m) => (int) $m['san_pham_id'], $mucGio);
 $dsSp   = $kho->timTheoDanhSachId($ids);
+foreach ($mucGio as $khoa => $muc) {
+    if (!isset($dsSp[(int) $muc['san_pham_id']])) {
+        $gio->xoa($khoa);
+    }
+}
+$mucGio = $gio->tatCa();
 $tong   = $gio->tongTien($kho);
 
 $tieuDe = 'Giỏ hàng';
@@ -105,7 +135,7 @@ require __DIR__ . '/inc/header.php';
                   <strong><?= e($sp->ten) ?></strong>
                 </a>
               </td>
-              <td>Size: <?= e($muc['kich_co']) ?> · Màu: <?= e($muc['mau_sac']) ?></td>
+              <td>Size: <?= e($muc['kich_co']) ?> · Màu: <?= e(tenMau($muc['mau_sac'])) ?></td>
               <td><?= vnd($sp->gia) ?></td>
               <td>
                 <div class="qty-pill" aria-label="Điều chỉnh số lượng">

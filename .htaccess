@@ -12,3 +12,8 @@ RedirectMatch 404 /(inc|src|vendor|database|logs|storage)(/|$)
 <FilesMatch "\.(sql|log|bak|ini|lock)$|^composer\.json$">
     Require all denied
 </FilesMatch>
+
+# Trang báo lỗi tùy chỉnh
+ErrorDocument 403 /403.php
+ErrorDocument 404 /404.php
+ErrorDocument 500 /500.php

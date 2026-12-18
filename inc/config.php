@@ -58,17 +58,25 @@ $_SESSION['hoat_dong'] = time();
 // Kiểm tra mã CSRF tập trung cho mọi request POST (trừ webhook bên ngoài có xác thực riêng)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !defined('BO_QUA_CSRF') && !csrfHopLe()) {
     ghiLogBaoMat('csrf_sai', ['trang' => $_SERVER['REQUEST_URI'] ?? '']);
-    $loi = 'Trang đã hết hạn, hãy tải lại trang rồi gửi lại';
-    if (str_contains($_SERVER['CONTENT_TYPE'] ?? '', 'json')) {
+    $loi = 'Phiên làm việc đã hết hạn hoặc mã bảo mật không hợp lệ, hãy tải lại trang rồi gửi lại.';
+    if (str_contains($_SERVER['CONTENT_TYPE'] ?? '', 'json') || str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json')) {
         traJson(['loi' => $loi], 403);
     }
     http_response_code(403);
-    exit($loi);
+    $thongBaoLoi403 = $loi;
+    require __DIR__ . '/../403.php';
+    exit;
 }
 
 // Xử lý ngoại lệ tập trung
 set_exception_handler(function (Throwable $e): void {
     error_log((string) $e);
+    $isApi = str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/api/')
+        || str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json')
+        || str_contains($_SERVER['CONTENT_TYPE'] ?? '', 'json');
+    if ($isApi) {
+        traJson(['loi' => DEBUG ? $e->getMessage() : 'Lỗi máy chủ'], 500);
+    }
     http_response_code(500);
     if (DEBUG) {
         echo '<pre>' . e((string) $e) . '</pre>';

@@ -211,10 +211,10 @@ require __DIR__ . '/inc/header.php';
           <?php foreach ($mucGio as $muc): ?>
             <?php $sp = $dsSp[(int) $muc['san_pham_id']] ?? null; if (!$sp) continue; ?>
             <div class="checkout-item">
-              <img class="checkout-thumb" src="<?= e($sp->anh) ?>" alt="<?= e($sp->ten) ?>" width="64" height="76">
+              <img class="checkout-thumb" src="<?= e($sp->urlAnh()) ?>" alt="<?= e($sp->ten) ?>" width="64" height="76">
               <div class="checkout-item-info">
                 <p class="checkout-item-name"><?= e($sp->ten) ?></p>
-                <span class="checkout-item-variant"><?= e($muc['kich_co']) ?> · <?= e($muc['mau_sac']) ?></span>
+                <span class="checkout-item-variant"><?= e($muc['kich_co']) ?> · <?= e(tenMau($muc['mau_sac'])) ?></span>
                 <div class="checkout-item-bottom">
                   <strong><?= vnd($sp->gia * (int) $muc['so_luong']) ?></strong>
                   <span class="checkout-item-qty">SL: <?= (int) $muc['so_luong'] ?></span>

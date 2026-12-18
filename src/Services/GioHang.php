@@ -67,6 +67,20 @@ class GioHang
         return $tong;
     }
 
+    public function soLuongSanPham(int $sanPhamId, ?string $truKhoa = null): int
+    {
+        $tong = 0;
+        foreach ($_SESSION['gio'] as $khoa => $muc) {
+            if ($truKhoa !== null && $khoa === $truKhoa) {
+                continue;
+            }
+            if ((int) ($muc['san_pham_id'] ?? 0) === $sanPhamId) {
+                $tong += (int) ($muc['so_luong'] ?? 0);
+            }
+        }
+        return $tong;
+    }
+
     public function tongTien(KhoSanPham $kho): int
     {
         $dsSp = $kho->timTheoDanhSachId(array_map(fn($m) => (int) $m['san_pham_id'], $_SESSION['gio']));
