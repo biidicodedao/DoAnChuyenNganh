@@ -185,16 +185,21 @@ class AuraStudioTest extends TestCase
         $user->refresh();
         $this->assertNotNull($user->email_xac_thuc_luc);
 
-        // Forgot password -> sends OTP -> reset password
+        // Forgot password -> sends OTP -> verify OTP -> reset password
         $this->post('/quen-mat-khau', ['email' => 'moi@aurastudio.vn'])
-            ->assertRedirect(route('dat-lai-mat-khau.show'));
+            ->assertRedirect(route('quen-mat-khau.verify.show'));
+
+        // Cannot open /dat-lai-mat-khau before verifying OTP
+        $this->get('/dat-lai-mat-khau')->assertRedirect(route('quen-mat-khau.show'));
 
         $resetRow = MaOtp::where('email', 'moi@aurastudio.vn')->where('loai', 'quen_mat_khau')->orderByDesc('id')->firstOrFail();
         $resetRow->ma_hash = Hash::make('112233');
         $resetRow->save();
 
+        $this->post('/xac-thuc-otp-mat-khau', ['otp' => '112233'])
+            ->assertRedirect(route('dat-lai-mat-khau.show'));
+
         $this->post('/dat-lai-mat-khau', [
-            'otp'          => '112233',
             'mat_khau_moi' => 'matkhaumoi99',
             'xac_nhan_moi' => 'matkhaumoi99',
         ])->assertRedirect(route('dang-nhap'));

@@ -225,21 +225,22 @@ class AuthController extends Controller
         }
 
         $request->session()->put('otp_email_quen_mk', $email);
+        $request->session()->forget('otp_quen_mk_hop_le');
 
-        return redirect()->route('dat-lai-mat-khau.show')
+        return redirect()->route('quen-mat-khau.verify.show')
             ->with('flash', "Nếu email {$email} tồn tại trong hệ thống, mã OTP 6 số đã được gửi tới hộp thư của bạn.");
     }
 
-    public function showResetPassword(Request $request)
+    public function showVerifyResetOtp(Request $request)
     {
         $email = (string) $request->session()->get('otp_email_quen_mk', '');
         if ($email === '') {
             return redirect()->route('quen-mat-khau.show');
         }
-        return view('auth.reset-password', compact('email'));
+        return view('auth.verify-reset-otp', compact('email'));
     }
 
-    public function resetPassword(Request $request)
+    public function verifyResetOtp(Request $request)
     {
         $email = mb_strtolower(trim((string) $request->session()->get('otp_email_quen_mk', '')));
         if ($email === '') {
@@ -247,16 +248,10 @@ class AuthController extends Controller
         }
 
         $validated = $request->validate([
-            'otp'          => ['required', 'digits:6'],
-            'mat_khau_moi' => ['required', 'string', 'min:8'],
-            'xac_nhan_moi' => ['required', 'same:mat_khau_moi'],
+            'otp' => ['required', 'digits:6'],
         ], [
-            'otp.required'          => 'Vui lòng nhập mã OTP gồm 6 chữ số',
-            'otp.digits'            => 'Mã OTP phải gồm đúng 6 chữ số',
-            'mat_khau_moi.required' => 'Mật khẩu mới phải có ít nhất 8 ký tự',
-            'mat_khau_moi.min'      => 'Mật khẩu mới phải có ít nhất 8 ký tự',
-            'xac_nhan_moi.required' => 'Mật khẩu xác nhận không khớp',
-            'xac_nhan_moi.same'     => 'Mật khẩu xác nhận không khớp',
+            'otp.required' => 'Vui lòng nhập mã OTP gồm 6 chữ số',
+            'otp.digits'   => 'Mã OTP phải gồm đúng 6 chữ số',
         ]);
 
         $nd = NguoiDung::where('email', $email)->first();
@@ -270,6 +265,63 @@ class AuthController extends Controller
             return back()->withErrors(['otp' => $e->getMessage()]);
         }
 
+        $request->session()->put('otp_quen_mk_hop_le', $email);
+        $request->session()->forget('otp_email_quen_mk');
+
+        return redirect()->route('dat-lai-mat-khau.show')
+            ->with('flash', 'Xác thực OTP thành công! Bây giờ bạn có thể đặt lại mật khẩu mới.');
+    }
+
+    public function resendForgotOtp(Request $request)
+    {
+        $email = mb_strtolower(trim((string) $request->session()->get('otp_email_quen_mk', '')));
+        if ($email === '') {
+            return redirect()->route('quen-mat-khau.show');
+        }
+
+        $nd = NguoiDung::where('email', $email)->first();
+        if ($nd !== null) {
+            try {
+                $this->otpMailService->taoVaGuiOtp($nd->email, $nd->ho_ten, OtpMailService::LOAI_QUEN_MAT_KHAU);
+            } catch (RuntimeException $e) {
+                return back()->withErrors(['otp' => $e->getMessage()]);
+            }
+        }
+
+        return back()->with('flash', "Đã gửi lại mã OTP mới tới {$email} (nếu tài khoản tồn tại).");
+    }
+
+    public function showResetPassword(Request $request)
+    {
+        $email = (string) $request->session()->get('otp_quen_mk_hop_le', '');
+        if ($email === '') {
+            return redirect()->route('quen-mat-khau.show');
+        }
+        return view('auth.reset-password', compact('email'));
+    }
+
+    public function resetPassword(Request $request)
+    {
+        $email = mb_strtolower(trim((string) $request->session()->get('otp_quen_mk_hop_le', '')));
+        if ($email === '') {
+            return redirect()->route('quen-mat-khau.show');
+        }
+
+        $validated = $request->validate([
+            'mat_khau_moi' => ['required', 'string', 'min:8'],
+            'xac_nhan_moi' => ['required', 'same:mat_khau_moi'],
+        ], [
+            'mat_khau_moi.required' => 'Mật khẩu mới phải có ít nhất 8 ký tự',
+            'mat_khau_moi.min'      => 'Mật khẩu mới phải có ít nhất 8 ký tự',
+            'xac_nhan_moi.required' => 'Mật khẩu xác nhận không khớp',
+            'xac_nhan_moi.same'     => 'Mật khẩu xác nhận không khớp',
+        ]);
+
+        $nd = NguoiDung::where('email', $email)->first();
+        if ($nd === null) {
+            return redirect()->route('quen-mat-khau.show');
+        }
+
         $nd->mat_khau = Hash::make($validated['mat_khau_moi']);
         if ($nd->email_xac_thuc_luc === null) {
             $nd->email_xac_thuc_luc = now();
@@ -277,7 +329,7 @@ class AuthController extends Controller
         $nd->save();
 
         DangNhapSai::where('email', $email)->delete();
-        $request->session()->forget('otp_email_quen_mk');
+        $request->session()->forget('otp_quen_mk_hop_le');
 
         return redirect()->route('dang-nhap')
             ->with('flash', 'Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới.');

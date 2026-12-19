@@ -9,23 +9,17 @@
 @section('content')
 <main class="page-container">
   <div class="auth-card">
-    <p class="eyebrow">Reset Password</p>
+    <p class="eyebrow">Step 3 · New Password</p>
     <h1 class="page-title">Đặt lại mật khẩu</h1>
     <p class="inline-note">
-      Nhập mã OTP 6 chữ số đã gửi tới <strong>{{ $email }}</strong> cùng mật khẩu mới của bạn.
+      Tài khoản <strong>{{ $email }}</strong> đã xác thực OTP thành công. Hãy nhập mật khẩu mới của bạn.
     </p>
 
     <form class="variant-form" method="post" action="{{ route('dat-lai-mat-khau.reset') }}" novalidate>
       @csrf
       <div class="form-field">
-        <label for="otp">Mã OTP (6 chữ số) *</label>
-        <input id="otp" type="text" name="otp" inputmode="numeric" maxlength="6" placeholder="123456" required autofocus>
-        @error('otp')<p class="field-error">{{ $message }}</p>@enderror
-      </div>
-
-      <div class="form-field">
         <label for="mat_khau_moi">Mật khẩu mới (tối thiểu 8 ký tự) *</label>
-        <input id="mat_khau_moi" type="password" name="mat_khau_moi" required>
+        <input id="mat_khau_moi" type="password" name="mat_khau_moi" required autofocus>
         @error('mat_khau_moi')<p class="field-error">{{ $message }}</p>@enderror
       </div>
 
@@ -35,8 +29,7 @@
         @error('xac_nhan_moi')<p class="field-error">{{ $message }}</p>@enderror
       </div>
 
-      <button type="submit" class="primary-button">Đặt lại mật khẩu</button>
-      <a href="{{ route('quen-mat-khau.show') }}" class="secondary-button">Gửi lại OTP khác</a>
+      <button type="submit" class="primary-button">Lưu mật khẩu mới</button>
     </form>
   </div>
 </main>
