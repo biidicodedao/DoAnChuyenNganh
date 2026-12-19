@@ -47,11 +47,6 @@
                 @endif
               </p>
             </div>
-            <div class="swatches" aria-label="Màu sắc có sẵn">
-              @foreach ($sp->danhSachMauSac() as $mau)
-                <span class="swatch {{ \App\Support\AuraHelper::lopMau($mau) }}"></span>
-              @endforeach
-            </div>
           </div>
         </article>
       @endforeach
