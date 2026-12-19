@@ -93,11 +93,11 @@
       @if ($sp->anhs->isNotEmpty())
         <div class="form-field">
           <label>Ảnh phụ hiện tại (tích để xóa)</label>
-          <div class="admin-actions">
+          <div class="admin-extra-grid">
             @foreach ($sp->anhs as $anhPhu)
-              <label style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;">
-                <img src="{{ $anhPhu->urlAnh() }}" alt="Ảnh phụ" style="width:56px;height:68px;object-fit:cover;border:1px solid var(--line);border-radius:6px;">
-                <span><input type="checkbox" name="xoa_anh_phu[]" value="{{ $anhPhu->id }}"> Xóa</span>
+              <label class="admin-extra-item">
+                <img class="admin-extra-thumb" src="{{ $anhPhu->urlAnh() }}" alt="Ảnh phụ">
+                <span class="admin-extra-del"><input type="checkbox" name="xoa_anh_phu[]" value="{{ $anhPhu->id }}"> Xóa</span>
               </label>
             @endforeach
           </div>
