@@ -27,7 +27,7 @@ class AuraStudioTest extends TestCase
     {
         $this->get('/')->assertOk()->assertSee('AURA STUDIO')->assertSee('Áo Thun Boxy Studio');
         $this->get('/san-pham')->assertOk()->assertSee('Danh sách sản phẩm');
-        $this->get('/san-pham/1')->assertOk()->assertSee('AS-TSH-001');
+        $this->get('/san-pham/1')->assertOk()->assertSee('Áo Thun Boxy Studio');
         $this->get('/gioi-thieu')->assertOk()->assertSee('Vì sao lại là cái tên AURA');
         $this->get('/lien-he')->assertOk()->assertSee('Liên hệ AURA STUDIO');
     }
