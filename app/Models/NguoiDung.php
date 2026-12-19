@@ -15,6 +15,11 @@ class NguoiDung extends Authenticatable
         'ho_ten',
         'mat_khau',
         'vai_tro',
+        'email_xac_thuc_luc',
+    ];
+
+    protected $casts = [
+        'email_xac_thuc_luc' => 'datetime',
     ];
 
     protected $hidden = [

@@ -31,6 +31,10 @@
         <input id="mat_khau" type="password" name="mat_khau" required>
       </div>
 
+      <p class="inline-note" style="margin: -4px 0 10px; text-align: right;">
+        <a href="{{ route('quen-mat-khau.show') }}">Quên mật khẩu?</a>
+      </p>
+
       <button type="submit" class="primary-button">Đăng nhập</button>
       <a href="{{ route('dang-ky') }}" class="secondary-button">Tạo tài khoản mới (Đăng ký)</a>
     </form>

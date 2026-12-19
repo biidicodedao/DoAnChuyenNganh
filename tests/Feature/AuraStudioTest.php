@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\MaGiamGia;
+use App\Models\MaOtp;
 use App\Models\NguoiDung;
 use App\Models\SanPham;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class AuraStudioTest extends TestCase
@@ -141,5 +144,65 @@ class AuraStudioTest extends TestCase
                 'transferAmount' => 500000,
                 'content'        => 'Thanh toan AURA-100048',
             ])->assertOk()->assertJson(['success' => true, 'ma_don' => 'AURA-100048']);
+    }
+
+    public function test_register_email_verification_and_forgot_password_otp(): void
+    {
+        config([
+            'services.gas_mail.url'    => 'https://script.google.com/macros/s/fake-deploy/exec',
+            'services.gas_mail.secret' => 'gas-secret',
+        ]);
+        Http::fake([
+            'https://script.google.com/*' => Http::response(['ok' => true], 200),
+        ]);
+
+        // Register -> sends OTP via Google Apps Script and redirects to verify page
+        $this->post('/dang-ky', [
+            'ho_ten'   => 'Khách Mới',
+            'email'    => 'moi@aurastudio.vn',
+            'mat_khau' => 'matkhau123',
+            'xac_nhan' => 'matkhau123',
+        ])->assertRedirect(route('xac-thuc-email.show'));
+
+        Http::assertSentCount(1);
+        $user = NguoiDung::where('email', 'moi@aurastudio.vn')->firstOrFail();
+        $this->assertNull($user->email_xac_thuc_luc);
+
+        // Unverified login redirects to verify page and sends new OTP
+        $this->post('/dang-nhap', [
+            'email'    => 'moi@aurastudio.vn',
+            'mat_khau' => 'matkhau123',
+        ])->assertRedirect(route('xac-thuc-email.show'));
+
+        // Replace OTP hash with known 6-digit code and verify
+        $otpRow = MaOtp::where('email', 'moi@aurastudio.vn')->orderByDesc('id')->firstOrFail();
+        $otpRow->ma_hash = Hash::make('654321');
+        $otpRow->save();
+
+        $this->post('/xac-thuc-email', ['otp' => '654321'])
+            ->assertRedirect(route('dang-nhap'));
+
+        $user->refresh();
+        $this->assertNotNull($user->email_xac_thuc_luc);
+
+        // Forgot password -> sends OTP -> reset password
+        $this->post('/quen-mat-khau', ['email' => 'moi@aurastudio.vn'])
+            ->assertRedirect(route('dat-lai-mat-khau.show'));
+
+        $resetRow = MaOtp::where('email', 'moi@aurastudio.vn')->where('loai', 'quen_mat_khau')->orderByDesc('id')->firstOrFail();
+        $resetRow->ma_hash = Hash::make('112233');
+        $resetRow->save();
+
+        $this->post('/dat-lai-mat-khau', [
+            'otp'          => '112233',
+            'mat_khau_moi' => 'matkhaumoi99',
+            'xac_nhan_moi' => 'matkhaumoi99',
+        ])->assertRedirect(route('dang-nhap'));
+
+        $this->post('/dang-nhap', [
+            'email'    => 'moi@aurastudio.vn',
+            'mat_khau' => 'matkhaumoi99',
+        ])->assertRedirect('/');
+        $this->assertAuthenticatedAs($user);
     }
 }

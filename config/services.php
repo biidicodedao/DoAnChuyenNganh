@@ -45,4 +45,9 @@ return [
         'api_key' => env('SEPAY_API_KEY', ''),
     ],
 
+    'gas_mail' => [
+        'url'    => env('MAIL_GAS_URL', ''),
+        'secret' => env('MAIL_GAS_SECRET', ''),
+    ],
+
 ];

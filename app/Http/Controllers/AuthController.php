@@ -4,13 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\DangNhapSai;
 use App\Models\NguoiDung;
+use App\Services\OtpMailService;
 use App\Support\AuraHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 
 class AuthController extends Controller
 {
+    public function __construct(private OtpMailService $otpMailService)
+    {
+    }
     public function showLogin()
     {
         return view('auth.login');
@@ -42,6 +47,18 @@ class AuthController extends Controller
                 $nd->save();
             }
             DangNhapSai::where('email', $email)->delete();
+
+            if ($nd->email_xac_thuc_luc === null) {
+                try {
+                    $this->otpMailService->taoVaGuiOtp($nd->email, $nd->ho_ten, OtpMailService::LOAI_DANG_KY);
+                } catch (RuntimeException $e) {
+                    return back()->withInput(['email' => $email])->with('loiAuth', $e->getMessage());
+                }
+                $request->session()->put('otp_email_dang_ky', $nd->email);
+                return redirect()->route('xac-thuc-email.show')
+                    ->with('flash', 'Tài khoản chưa xác thực email. Chúng tôi vừa gửi mã OTP mới tới email của bạn.');
+            }
+
             Auth::login($nd);
             $request->session()->regenerate();
 
@@ -66,9 +83,16 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
+        $emailChuan = mb_strtolower(trim((string) $request->input('email', '')));
+        $taiKhoanChuaXacThuc = NguoiDung::where('email', $emailChuan)
+            ->whereNull('email_xac_thuc_luc')
+            ->first();
+
+        $uniqueRule = $taiKhoanChuaXacThuc ? [] : ['unique:nguoi_dung,email'];
+
         $validated = $request->validate([
             'ho_ten'   => ['required', 'string', 'min:2', 'max:100'],
-            'email'    => ['required', 'email', 'max:255', 'unique:nguoi_dung,email'],
+            'email'    => array_merge(['required', 'email', 'max:255'], $uniqueRule),
             'mat_khau' => ['required', 'string', 'min:8'],
             'xac_nhan' => ['required', 'same:mat_khau'],
         ], [
@@ -84,15 +108,179 @@ class AuthController extends Controller
             'xac_nhan.same'     => 'Mật khẩu xác nhận không khớp',
         ]);
 
-        NguoiDung::create([
-            'ho_ten'   => trim($validated['ho_ten']),
-            'email'    => mb_strtolower(trim($validated['email'])),
-            'mat_khau' => Hash::make($validated['mat_khau']),
-            'vai_tro'  => 'khach_hang',
+        $hoTen = trim($validated['ho_ten']);
+        $matKhauHash = Hash::make($validated['mat_khau']);
+
+        if ($taiKhoanChuaXacThuc !== null) {
+            $taiKhoanChuaXacThuc->ho_ten = $hoTen;
+            $taiKhoanChuaXacThuc->mat_khau = $matKhauHash;
+            $taiKhoanChuaXacThuc->save();
+        } else {
+            NguoiDung::create([
+                'ho_ten'             => $hoTen,
+                'email'              => $emailChuan,
+                'mat_khau'           => $matKhauHash,
+                'vai_tro'            => 'khach_hang',
+                'email_xac_thuc_luc' => null,
+            ]);
+        }
+
+        try {
+            $this->otpMailService->taoVaGuiOtp($emailChuan, $hoTen, OtpMailService::LOAI_DANG_KY);
+        } catch (RuntimeException $e) {
+            return back()->withInput(['ho_ten' => $hoTen, 'email' => $emailChuan])
+                ->withErrors(['email' => $e->getMessage()]);
+        }
+
+        $request->session()->put('otp_email_dang_ky', $emailChuan);
+
+        return redirect()->route('xac-thuc-email.show')
+            ->with('flash', "Đã gửi mã OTP 6 số đến {$emailChuan}. Vui lòng kiểm tra hộp thư để xác thực.");
+    }
+
+    public function showVerifyEmail(Request $request)
+    {
+        $email = (string) $request->session()->get('otp_email_dang_ky', '');
+        if ($email === '') {
+            return redirect()->route('dang-nhap');
+        }
+        return view('auth.verify-otp', compact('email'));
+    }
+
+    public function verifyEmail(Request $request)
+    {
+        $email = mb_strtolower(trim((string) $request->session()->get('otp_email_dang_ky', '')));
+        if ($email === '') {
+            return redirect()->route('dang-nhap');
+        }
+
+        $validated = $request->validate([
+            'otp' => ['required', 'digits:6'],
+        ], [
+            'otp.required' => 'Vui lòng nhập mã OTP gồm 6 chữ số',
+            'otp.digits'   => 'Mã OTP phải gồm đúng 6 chữ số',
         ]);
 
+        try {
+            $this->otpMailService->xacThucOtp($email, OtpMailService::LOAI_DANG_KY, $validated['otp']);
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['otp' => $e->getMessage()]);
+        }
+
+        $nd = NguoiDung::where('email', $email)->first();
+        if ($nd !== null && $nd->email_xac_thuc_luc === null) {
+            $nd->email_xac_thuc_luc = now();
+            $nd->save();
+        }
+        $request->session()->forget('otp_email_dang_ky');
+
         return redirect()->route('dang-nhap')
-            ->with('flash', 'Đăng ký thành công! Bạn có thể đăng nhập ngay.');
+            ->with('flash', 'Xác thực email thành công! Bạn có thể đăng nhập ngay.');
+    }
+
+    public function resendVerifyOtp(Request $request)
+    {
+        $email = mb_strtolower(trim((string) $request->session()->get('otp_email_dang_ky', '')));
+        if ($email === '') {
+            return redirect()->route('dang-nhap');
+        }
+
+        $nd = NguoiDung::where('email', $email)->first();
+        if ($nd === null || $nd->email_xac_thuc_luc !== null) {
+            $request->session()->forget('otp_email_dang_ky');
+            return redirect()->route('dang-nhap');
+        }
+
+        try {
+            $this->otpMailService->taoVaGuiOtp($nd->email, $nd->ho_ten, OtpMailService::LOAI_DANG_KY);
+            return back()->with('flash', "Đã gửi lại mã OTP mới đến {$nd->email}.");
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['otp' => $e->getMessage()]);
+        }
+    }
+
+    public function showForgotPassword()
+    {
+        return view('auth.forgot-password');
+    }
+
+    public function sendForgotOtp(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+        ], [
+            'email.required' => 'Vui lòng nhập địa chỉ email',
+            'email.email'    => 'Địa chỉ email không hợp lệ',
+        ]);
+
+        $email = mb_strtolower(trim($validated['email']));
+        $nd = NguoiDung::where('email', $email)->first();
+
+        if ($nd !== null) {
+            try {
+                $this->otpMailService->taoVaGuiOtp($nd->email, $nd->ho_ten, OtpMailService::LOAI_QUEN_MAT_KHAU);
+            } catch (RuntimeException $e) {
+                return back()->withInput()->withErrors(['email' => $e->getMessage()]);
+            }
+        }
+
+        $request->session()->put('otp_email_quen_mk', $email);
+
+        return redirect()->route('dat-lai-mat-khau.show')
+            ->with('flash', "Nếu email {$email} tồn tại trong hệ thống, mã OTP 6 số đã được gửi tới hộp thư của bạn.");
+    }
+
+    public function showResetPassword(Request $request)
+    {
+        $email = (string) $request->session()->get('otp_email_quen_mk', '');
+        if ($email === '') {
+            return redirect()->route('quen-mat-khau.show');
+        }
+        return view('auth.reset-password', compact('email'));
+    }
+
+    public function resetPassword(Request $request)
+    {
+        $email = mb_strtolower(trim((string) $request->session()->get('otp_email_quen_mk', '')));
+        if ($email === '') {
+            return redirect()->route('quen-mat-khau.show');
+        }
+
+        $validated = $request->validate([
+            'otp'          => ['required', 'digits:6'],
+            'mat_khau_moi' => ['required', 'string', 'min:8'],
+            'xac_nhan_moi' => ['required', 'same:mat_khau_moi'],
+        ], [
+            'otp.required'          => 'Vui lòng nhập mã OTP gồm 6 chữ số',
+            'otp.digits'            => 'Mã OTP phải gồm đúng 6 chữ số',
+            'mat_khau_moi.required' => 'Mật khẩu mới phải có ít nhất 8 ký tự',
+            'mat_khau_moi.min'      => 'Mật khẩu mới phải có ít nhất 8 ký tự',
+            'xac_nhan_moi.required' => 'Mật khẩu xác nhận không khớp',
+            'xac_nhan_moi.same'     => 'Mật khẩu xác nhận không khớp',
+        ]);
+
+        $nd = NguoiDung::where('email', $email)->first();
+        if ($nd === null) {
+            return back()->withErrors(['otp' => 'Mã OTP không hợp lệ hoặc đã hết hạn.']);
+        }
+
+        try {
+            $this->otpMailService->xacThucOtp($email, OtpMailService::LOAI_QUEN_MAT_KHAU, $validated['otp']);
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['otp' => $e->getMessage()]);
+        }
+
+        $nd->mat_khau = Hash::make($validated['mat_khau_moi']);
+        if ($nd->email_xac_thuc_luc === null) {
+            $nd->email_xac_thuc_luc = now();
+        }
+        $nd->save();
+
+        DangNhapSai::where('email', $email)->delete();
+        $request->session()->forget('otp_email_quen_mk');
+
+        return redirect()->route('dang-nhap')
+            ->with('flash', 'Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới.');
     }
 
     public function logout(Request $request)

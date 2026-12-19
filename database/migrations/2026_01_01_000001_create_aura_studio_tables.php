@@ -14,6 +14,7 @@ return new class extends Migration
             $table->string('ho_ten', 100);
             $table->string('mat_khau', 255);
             $table->string('vai_tro', 20)->default('khach_hang');
+            $table->dateTime('email_xac_thuc_luc')->nullable();
             $table->dateTime('ngay_tao')->useCurrent();
         });
 
@@ -118,10 +119,24 @@ return new class extends Migration
             $table->dateTime('ngay_tao')->useCurrent();
             $table->dateTime('ngay_su_dung')->nullable();
         });
+
+        Schema::create('ma_otp', function (Blueprint $table) {
+            $table->id();
+            $table->string('email', 255);
+            $table->string('loai', 30);
+            $table->string('ma_hash', 255);
+            $table->unsignedTinyInteger('so_lan_sai')->default(0);
+            $table->dateTime('het_han_luc');
+            $table->dateTime('da_dung_luc')->nullable();
+            $table->dateTime('ngay_tao')->useCurrent();
+
+            $table->index(['email', 'loai'], 'idx_otp_email_loai');
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('ma_otp');
         Schema::dropIfExists('ma_giam_gia');
         Schema::dropIfExists('giao_dich_sepay');
         Schema::dropIfExists('dang_nhap_sai');

@@ -18,10 +18,11 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $pw = Hash::make('matkhau123');
+        $now = now();
         DB::table('nguoi_dung')->insertOrIgnore([
-            ['id' => 1, 'email' => 'admin@aurastudio.vn', 'ho_ten' => 'Quản trị viên AURA', 'mat_khau' => $pw, 'vai_tro' => 'quan_tri'],
-            ['id' => 2, 'email' => 'lan@aurastudio.vn',   'ho_ten' => 'Nguyễn Thị Lan',     'mat_khau' => $pw, 'vai_tro' => 'khach_hang'],
-            ['id' => 3, 'email' => 'an@aurastudio.vn',    'ho_ten' => 'Trần Văn An',        'mat_khau' => $pw, 'vai_tro' => 'khach_hang'],
+            ['id' => 1, 'email' => 'admin@aurastudio.vn', 'ho_ten' => 'Quản trị viên AURA', 'mat_khau' => $pw, 'vai_tro' => 'quan_tri', 'email_xac_thuc_luc' => $now],
+            ['id' => 2, 'email' => 'lan@aurastudio.vn',   'ho_ten' => 'Nguyễn Thị Lan',     'mat_khau' => $pw, 'vai_tro' => 'khach_hang', 'email_xac_thuc_luc' => $now],
+            ['id' => 3, 'email' => 'an@aurastudio.vn',    'ho_ten' => 'Trần Văn An',        'mat_khau' => $pw, 'vai_tro' => 'khach_hang', 'email_xac_thuc_luc' => $now],
         ]);
 
         DB::table('san_pham')->insertOrIgnore([

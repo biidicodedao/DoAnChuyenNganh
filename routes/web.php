@@ -31,6 +31,13 @@ Route::middleware('guest')->group(function () {
     Route::post('/dang-nhap', [AuthController::class, 'login'])->name('dang-nhap.post');
     Route::get('/dang-ky', [AuthController::class, 'showRegister'])->name('dang-ky');
     Route::post('/dang-ky', [AuthController::class, 'register'])->name('dang-ky.post');
+    Route::get('/xac-thuc-email', [AuthController::class, 'showVerifyEmail'])->name('xac-thuc-email.show');
+    Route::post('/xac-thuc-email', [AuthController::class, 'verifyEmail'])->name('xac-thuc-email.verify');
+    Route::post('/xac-thuc-email/gui-lai', [AuthController::class, 'resendVerifyOtp'])->name('xac-thuc-email.resend');
+    Route::get('/quen-mat-khau', [AuthController::class, 'showForgotPassword'])->name('quen-mat-khau.show');
+    Route::post('/quen-mat-khau', [AuthController::class, 'sendForgotOtp'])->name('quen-mat-khau.send');
+    Route::get('/dat-lai-mat-khau', [AuthController::class, 'showResetPassword'])->name('dat-lai-mat-khau.show');
+    Route::post('/dat-lai-mat-khau', [AuthController::class, 'resetPassword'])->name('dat-lai-mat-khau.reset');
 });
 Route::post('/dang-xuat', [AuthController::class, 'logout'])->name('dang-xuat');
 
