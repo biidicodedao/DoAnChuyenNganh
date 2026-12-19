@@ -144,7 +144,8 @@ class AuthController extends Controller
         if ($email === '') {
             return redirect()->route('dang-nhap');
         }
-        return view('auth.verify-otp', compact('email'));
+        $giayCho = $this->otpMailService->conBaoNhieuGiayGuiLai($email, OtpMailService::LOAI_DANG_KY, 30);
+        return view('auth.verify-otp', compact('email', 'giayCho'));
     }
 
     public function verifyEmail(Request $request)
@@ -189,6 +190,11 @@ class AuthController extends Controller
         if ($nd === null || $nd->email_xac_thuc_luc !== null) {
             $request->session()->forget('otp_email_dang_ky');
             return redirect()->route('dang-nhap');
+        }
+
+        $conLai = $this->otpMailService->conBaoNhieuGiayGuiLai($nd->email, OtpMailService::LOAI_DANG_KY, 30);
+        if ($conLai > 0) {
+            return back()->withErrors(['otp' => "Vui lòng đợi {$conLai} giây nữa trước khi gửi lại mã OTP."]);
         }
 
         try {
@@ -237,7 +243,8 @@ class AuthController extends Controller
         if ($email === '') {
             return redirect()->route('quen-mat-khau.show');
         }
-        return view('auth.verify-reset-otp', compact('email'));
+        $giayCho = $this->otpMailService->conBaoNhieuGiayGuiLai($email, OtpMailService::LOAI_QUEN_MAT_KHAU, 30);
+        return view('auth.verify-reset-otp', compact('email', 'giayCho'));
     }
 
     public function verifyResetOtp(Request $request)
@@ -277,6 +284,11 @@ class AuthController extends Controller
         $email = mb_strtolower(trim((string) $request->session()->get('otp_email_quen_mk', '')));
         if ($email === '') {
             return redirect()->route('quen-mat-khau.show');
+        }
+
+        $conLai = $this->otpMailService->conBaoNhieuGiayGuiLai($email, OtpMailService::LOAI_QUEN_MAT_KHAU, 30);
+        if ($conLai > 0) {
+            return back()->withErrors(['otp' => "Vui lòng đợi {$conLai} giây nữa trước khi gửi lại mã OTP."]);
         }
 
         $nd = NguoiDung::where('email', $email)->first();

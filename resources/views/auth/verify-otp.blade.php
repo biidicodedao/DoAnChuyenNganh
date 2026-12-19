@@ -28,8 +28,20 @@
 
     <form method="post" action="{{ route('xac-thuc-email.resend') }}" style="margin-top: 10px;">
       @csrf
-      <button type="submit" class="secondary-button" style="width: 100%; justify-content: center;">Gửi lại mã OTP mới</button>
+      <button
+        type="submit"
+        id="btn-gui-lai-otp"
+        class="secondary-button"
+        data-wait-seconds="{{ (int) ($giayCho ?? 0) }}"
+        data-label="Gửi lại mã OTP mới"
+        style="width: 100%; justify-content: center;"
+        @disabled(($giayCho ?? 0) > 0)
+      >Gửi lại mã OTP mới{{ ($giayCho ?? 0) > 0 ? ' (' . (int) $giayCho . 's)' : '' }}</button>
     </form>
   </div>
 </main>
 @endsection
+
+@push('scripts')
+  <script type="module" src="{{ asset('js/otp-countdown.js') }}"></script>
+@endpush

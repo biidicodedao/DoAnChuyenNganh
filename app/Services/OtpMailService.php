@@ -13,6 +13,25 @@ class OtpMailService
     public const LOAI_DANG_KY = 'dang_ky';
     public const LOAI_QUEN_MAT_KHAU = 'quen_mat_khau';
 
+    public function conBaoNhieuGiayGuiLai(string $email, string $loai, int $giayCho = 30): int
+    {
+        $email = mb_strtolower(trim($email));
+        $ganNhat = MaOtp::where('email', $email)
+            ->where('loai', $loai)
+            ->orderByDesc('id')
+            ->first();
+
+        if ($ganNhat === null || $ganNhat->ngay_tao === null) {
+            return 0;
+        }
+
+        $daQua = (int) $ganNhat->ngay_tao->diffInSeconds(now(), false);
+        if ($daQua < 0) {
+            return 0;
+        }
+        return max(0, $giayCho - $daQua);
+    }
+
     public function taoVaGuiOtp(string $email, string $hoTen, string $loai): void
     {
         $email = mb_strtolower(trim($email));

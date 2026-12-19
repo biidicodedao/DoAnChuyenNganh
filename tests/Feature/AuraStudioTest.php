@@ -174,6 +174,9 @@ class AuraStudioTest extends TestCase
             'mat_khau' => 'matkhau123',
         ])->assertRedirect(route('xac-thuc-email.show'));
 
+        // Immediate resend within 30s is blocked by cooldown
+        $this->post('/xac-thuc-email/gui-lai')->assertSessionHasErrors('otp');
+
         // Replace OTP hash with known 6-digit code and verify
         $otpRow = MaOtp::where('email', 'moi@aurastudio.vn')->orderByDesc('id')->firstOrFail();
         $otpRow->ma_hash = Hash::make('654321');
