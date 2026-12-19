@@ -68,7 +68,7 @@ if (formGio && metaCsrf) {
 
     e.preventDefault();
     const id = Number(formGio.dataset.productId);
-    const kichCo = formGio.querySelector('input[name="kich_co"]:checked')?.value || 'M';
+    const kichCo = formGio.querySelector('input[name="kich_co"]:checked')?.value || '';
     const mauSac = formGio.querySelector('input[name="mau_sac"]:checked')?.value || '#171717';
     const sl = Number(slInput?.value || 1);
 

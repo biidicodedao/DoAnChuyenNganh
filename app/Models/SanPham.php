@@ -40,7 +40,7 @@ class SanPham extends Model implements JsonSerializable
 
     public function danhSachKichCo(): array
     {
-        return array_values(array_filter(array_map('trim', explode(',', (string) ($this->kich_co ?? 'S,M,L,XL')))));
+        return array_values(array_filter(array_map('trim', explode(',', (string) ($this->kich_co ?? '')))));
     }
 
     public function danhSachMauSac(): array

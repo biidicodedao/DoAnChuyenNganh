@@ -69,8 +69,8 @@
       </div>
 
       <div class="form-field">
-        <label for="kich_co">Kích cỡ (cách nhau bởi dấu phẩy)</label>
-        <input id="kich_co" type="text" name="kich_co" value="{{ old('kich_co', 'S,M,L,XL') }}">
+        <label for="kich_co">Kích cỡ (cách nhau bởi dấu phẩy, để trống nếu không có size)</label>
+        <input id="kich_co" type="text" name="kich_co" value="{{ old('kich_co', 'S,M,L,XL') }}" placeholder="Để trống nếu là mũ / phụ kiện">
       </div>
 
       <div class="form-field">

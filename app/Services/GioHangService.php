@@ -19,7 +19,7 @@ class GioHangService
         return $id . '|' . $kichCo . '|' . $mauSac;
     }
 
-    public function them(int $id, int $sl, string $kichCo = 'M', string $mauSac = '#171717'): void
+    public function them(int $id, int $sl, string $kichCo = '', string $mauSac = '#171717'): void
     {
         $gio = $this->tatCa();
         $khoa = $this->taoKhoa($id, $kichCo, $mauSac);

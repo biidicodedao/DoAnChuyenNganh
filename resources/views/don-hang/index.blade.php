@@ -39,7 +39,7 @@
             @foreach ($chiTietDon->chiTiets as $ct)
               <tr>
                 <td><strong>{{ $ct->sanPham?->ten ?? 'Sản phẩm' }}</strong> ({{ $ct->sanPham?->sku ?? '' }})</td>
-                <td>{{ $ct->kich_co }} · {{ \App\Support\AuraHelper::tenMau($ct->mau_sac) }}</td>
+                <td>@if($ct->kich_co !== ''){{ $ct->kich_co }} · @endif{{ \App\Support\AuraHelper::tenMau($ct->mau_sac) }}</td>
                 <td>{{ $ct->so_luong }}</td>
                 <td>{{ \App\Support\AuraHelper::vnd($ct->don_gia) }}</td>
                 <td><strong>{{ \App\Support\AuraHelper::vnd($ct->don_gia * $ct->so_luong) }}</strong></td>

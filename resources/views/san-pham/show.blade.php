@@ -69,17 +69,19 @@
             </div>
           </div>
 
-          <div class="variant-block">
-            <div class="variant-label">Size</div>
-            <div class="size-radio-group" role="radiogroup" aria-label="Chọn kích cỡ">
-              @foreach ($szList as $idx => $sz)
-                <label class="size-radio-item">
-                  <input type="radio" name="kich_co" value="{{ $sz }}" @checked($idx === 0)>
-                  <span class="size-pill-btn">{{ $sz }}</span>
-                </label>
-              @endforeach
+          @if (!empty($szList))
+            <div class="variant-block">
+              <div class="variant-label">Size</div>
+              <div class="size-radio-group" role="radiogroup" aria-label="Chọn kích cỡ">
+                @foreach ($szList as $idx => $sz)
+                  <label class="size-radio-item">
+                    <input type="radio" name="kich_co" value="{{ $sz }}" @checked($idx === 0)>
+                    <span class="size-pill-btn">{{ $sz }}</span>
+                  </label>
+                @endforeach
+              </div>
             </div>
-          </div>
+          @endif
 
           <div class="qty-inline-row">
             <label class="variant-label" for="sl">Số lượng:</label>

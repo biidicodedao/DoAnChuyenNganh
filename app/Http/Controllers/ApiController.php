@@ -113,7 +113,8 @@ class ApiController extends Controller
 
         $kichCoReq = is_string($data['kich_co'] ?? null) ? $data['kich_co'] : '';
         $mauSacReq = is_string($data['mau_sac'] ?? null) ? $data['mau_sac'] : '';
-        $kichCo = in_array($kichCoReq, $sp->danhSachKichCo(), true) ? $kichCoReq : ($sp->danhSachKichCo()[0] ?? 'M');
+        $szList = $sp->danhSachKichCo();
+        $kichCo = in_array($kichCoReq, $szList, true) ? $kichCoReq : ($szList[0] ?? '');
         $mauSac = in_array($mauSacReq, $sp->danhSachMauSac(), true) ? $mauSacReq : ($sp->danhSachMauSac()[0] ?? '#171717');
 
         $this->gio->them($sp->id, $sl, $kichCo, $mauSac);

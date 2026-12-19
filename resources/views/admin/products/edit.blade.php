@@ -69,8 +69,8 @@
       </div>
 
       <div class="form-field">
-        <label for="kich_co">Kích cỡ</label>
-        <input id="kich_co" type="text" name="kich_co" value="{{ old('kich_co', $sp->kich_co) }}">
+        <label for="kich_co">Kích cỡ (để trống nếu không có size)</label>
+        <input id="kich_co" type="text" name="kich_co" value="{{ old('kich_co', $sp->kich_co) }}" placeholder="Để trống nếu là mũ / phụ kiện">
       </div>
 
       <div class="form-field">

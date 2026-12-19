@@ -241,8 +241,9 @@ class AdminController extends Controller
     private function validateProduct(Request $request, ?int $ignoreId = null): array
     {
         $request->merge([
-            'sku' => strtoupper(trim((string) $request->input('sku', ''))),
-            'ten' => trim((string) $request->input('ten', '')),
+            'sku'     => strtoupper(trim((string) $request->input('sku', ''))),
+            'ten'     => trim((string) $request->input('ten', '')),
+            'kich_co' => trim((string) $request->input('kich_co', '')),
         ]);
 
         return $request->validate([

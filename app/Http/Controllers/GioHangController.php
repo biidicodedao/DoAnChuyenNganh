@@ -35,7 +35,8 @@ class GioHangController extends Controller
                 return redirect()->route('gio-hang.index')->with('flash', 'Sản phẩm hoặc số lượng không hợp lệ.');
             }
 
-            $szHopLe = in_array($sz, $sp->danhSachKichCo(), true) ? $sz : ($sp->danhSachKichCo()[0] ?? 'M');
+            $szList = $sp->danhSachKichCo();
+            $szHopLe = in_array($sz, $szList, true) ? $sz : ($szList[0] ?? '');
             $msHopLe = in_array($ms, $sp->danhSachMauSac(), true) ? $ms : ($sp->danhSachMauSac()[0] ?? '#171717');
             $daCoTrongGio = $this->gio->soLuongSanPham($sp->id);
 

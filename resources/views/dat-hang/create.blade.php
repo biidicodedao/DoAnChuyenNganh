@@ -129,7 +129,7 @@
               <img class="checkout-thumb" src="{{ $sp->urlAnh() }}" alt="{{ $sp->ten }}" width="64" height="76">
               <div class="checkout-item-info">
                 <p class="checkout-item-name">{{ $sp->ten }}</p>
-                <span class="checkout-item-variant">{{ $muc['kich_co'] }} · {{ \App\Support\AuraHelper::tenMau($muc['mau_sac']) }}</span>
+                <span class="checkout-item-variant">@if($muc['kich_co'] !== ''){{ $muc['kich_co'] }} · @endif{{ \App\Support\AuraHelper::tenMau($muc['mau_sac']) }}</span>
                 <div class="checkout-item-bottom">
                   <strong>{{ \App\Support\AuraHelper::vnd($sp->gia * (int) $muc['so_luong']) }}</strong>
                   <span class="checkout-item-qty">SL: {{ (int) $muc['so_luong'] }}</span>
