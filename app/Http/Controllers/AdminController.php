@@ -192,6 +192,9 @@ class AdminController extends Controller
         try {
             $tenAnh = $this->cloudinaryService->uploadAnh($request->file('anh'));
             unset($validated['anh'], $validated['anh_phu']);
+            if (empty($validated['sku'])) {
+                $validated['sku'] = 'AS-' . strtoupper(bin2hex(random_bytes(4)));
+            }
             $sp = SanPham::create(array_merge($validated, ['anh' => $tenAnh]));
 
             $thuTu = 1;
@@ -240,6 +243,9 @@ class AdminController extends Controller
             }
 
             unset($validated['anh'], $validated['anh_phu']);
+            if (empty($validated['sku'])) {
+                $validated['sku'] = $sp->sku;
+            }
             $sp->update(array_merge($validated, ['anh' => $anhMoi]));
 
             $xoaIds = array_filter(array_map('intval', (array) $request->input('xoa_anh_phu', [])));
@@ -293,7 +299,7 @@ class AdminController extends Controller
 
         return $request->validate([
             'ten'         => ['required', 'string', 'min:2', 'max:200'],
-            'sku'         => ['required', 'string', 'max:40', Rule::unique('san_pham', 'sku')->ignore($ignoreId)],
+            'sku'         => ['nullable', 'string', 'max:40', Rule::unique('san_pham', 'sku')->ignore($ignoreId)],
             'danh_muc_id' => ['required', 'integer', 'exists:danh_muc,id'],
             'gioi_tinh'   => ['required', 'string', Rule::in(['Women', 'Men', 'Unisex'])],
             'gia'         => ['required', 'integer', 'min:1000'],

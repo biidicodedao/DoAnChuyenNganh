@@ -106,7 +106,7 @@
 
       <div class="detail-desc-block">
         <p class="detail-desc">{{ $sp->mo_ta }}</p>
-        <p class="inline-note">SKU: {{ $sp->sku }} · Danh mục: {{ $sp->danhMuc?->ten ?? '' }}</p>
+        <p class="inline-note">Danh mục: {{ $sp->danhMuc?->ten ?? '' }}</p>
       </div>
     </div>
   </div>

@@ -86,7 +86,7 @@
             <tbody>
               @forelse ($spSapHet as $sp)
                 <tr>
-                  <td><strong>{{ $sp->ten }}</strong><br><small>{{ $sp->sku }}</small></td>
+                  <td><strong>{{ $sp->ten }}</strong></td>
                   <td>
                     <span class="badge {{ $sp->ton_kho === 0 ? 'badge-red' : 'badge-amber' }}">{{ $sp->ton_kho }}</span>
                   </td>
@@ -139,7 +139,6 @@
             <tr>
               <th>ID</th>
               <th>Sản phẩm</th>
-              <th>SKU</th>
               <th>Danh mục</th>
               <th>Giá</th>
               <th>Tồn kho</th>
@@ -151,7 +150,6 @@
               <tr>
                 <td>#{{ $sp->id }}</td>
                 <td><strong>{{ $sp->ten }}</strong></td>
-                <td>{{ $sp->sku }}</td>
                 <td>{{ $sp->danhMuc?->ten }}</td>
                 <td>{{ \App\Support\AuraHelper::vnd($sp->gia) }}</td>
                 <td>

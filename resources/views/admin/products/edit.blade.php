@@ -29,12 +29,6 @@
       </div>
 
       <div class="form-field">
-        <label for="sku">Mã SKU *</label>
-        <input id="sku" type="text" name="sku" value="{{ old('sku', $sp->sku) }}" required>
-        @error('sku')<p class="field-error">{{ $message }}</p>@enderror
-      </div>
-
-      <div class="form-field">
         <label for="danh_muc_id">Danh mục *</label>
         <select id="danh_muc_id" name="danh_muc_id">
           @foreach ($dsDanhMuc as $dm)

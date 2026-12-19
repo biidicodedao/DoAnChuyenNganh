@@ -232,7 +232,6 @@ class AuraStudioTest extends TestCase
 
         $this->actingAs($admin)->post('/quan-tri/san-pham/them', [
             'ten'         => 'Áo Khoác Cloud Test',
-            'sku'         => 'AS-CLD-001',
             'danh_muc_id' => 3,
             'gioi_tinh'   => 'Unisex',
             'gia'         => 890000,
@@ -243,7 +242,7 @@ class AuraStudioTest extends TestCase
             'anh_phu'     => [UploadedFile::fake()->image('sub1.jpg')],
         ])->assertRedirect(route('admin.index', ['tab' => 'san-pham']));
 
-        $sp = SanPham::with('anhs')->where('sku', 'AS-CLD-001')->firstOrFail();
+        $sp = SanPham::with('anhs')->where('ten', 'Áo Khoác Cloud Test')->firstOrFail();
         $this->assertSame('https://res.cloudinary.com/demo-cloud/image/upload/v1/main.webp', $sp->urlAnh());
         $this->assertCount(2, $sp->thuVienAnh());
     }
