@@ -38,11 +38,6 @@
       <button type="submit" class="primary-button">Đăng nhập</button>
       <a href="{{ route('dang-ky') }}" class="secondary-button">Tạo tài khoản mới (Đăng ký)</a>
     </form>
-
-    <p class="inline-note">
-      Tài khoản thử (mật khẩu <strong>matkhau123</strong>):<br>
-      Quản trị: <code>admin@aurastudio.vn</code> · Khách: <code>lan@aurastudio.vn</code>
-    </p>
   </div>
 </main>
 @endsection
