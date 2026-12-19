@@ -1779,8 +1779,9 @@ textarea:focus-visible {
   .brand {
     order: 2;
     position: absolute;
+    top: 26px;
     left: 50%;
-    transform: translateX(-50%);
+    transform: translate(-50%, -50%);
     font-size: 13px;
     font-weight: 700;
     letter-spacing: 0.14em;
