@@ -79,9 +79,16 @@
       </div>
 
       <div class="form-field">
-        <label for="anh">Ảnh sản phẩm (JPG, PNG, WebP ≤ 2MB)</label>
+        <label for="anh">Ảnh chính sản phẩm (JPG, PNG, WebP ≤ 2MB)</label>
         <input id="anh" type="file" name="anh" accept="image/jpeg,image/png,image/webp">
         @error('anh')<p class="field-error">{{ $message }}</p>@enderror
+      </div>
+
+      <div class="form-field">
+        <label for="anh_phu">Ảnh phụ nhiều góc (tùy chọn, chọn tối đa 5 ảnh)</label>
+        <input id="anh_phu" type="file" name="anh_phu[]" accept="image/jpeg,image/png,image/webp" multiple>
+        @error('anh_phu')<p class="field-error">{{ $message }}</p>@enderror
+        @error('anh_phu.*')<p class="field-error">{{ $message }}</p>@enderror
       </div>
 
       <div class="form-field">

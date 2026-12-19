@@ -38,6 +38,11 @@ class SanPham extends Model implements JsonSerializable
         return $this->belongsTo(DanhMuc::class, 'danh_muc_id');
     }
 
+    public function anhs()
+    {
+        return $this->hasMany(AnhSanPham::class, 'san_pham_id')->orderBy('thu_tu')->orderBy('id');
+    }
+
     public function danhSachKichCo(): array
     {
         return array_values(array_filter(array_map('trim', explode(',', (string) ($this->kich_co ?? '')))));
@@ -69,6 +74,17 @@ class SanPham extends Model implements JsonSerializable
     {
         $chinh = $this->urlAnh();
         $ds = $chinh !== '' ? [$chinh] : [];
+
+        // Ưu tiên ảnh phụ đã lưu trong bảng anh_san_pham (Cloudinary / uploads)
+        foreach ($this->anhs as $anhPhu) {
+            if (count($ds) >= $gioiHan) {
+                return $ds;
+            }
+            $u = $anhPhu->urlAnh();
+            if ($u !== '' && !in_array($u, $ds, true)) {
+                $ds[] = $u;
+            }
+        }
 
         $path = ltrim((string) ($this->anh ?? ''), '/');
         if (str_starts_with($path, 'img/')) {

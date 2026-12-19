@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AnhSanPham;
 use App\Models\DanhMuc;
 use App\Models\DonHang;
 use App\Models\GiaoDichSepay;
@@ -9,6 +10,7 @@ use App\Models\LienHe;
 use App\Models\MaGiamGia;
 use App\Models\NguoiDung;
 use App\Models\SanPham;
+use App\Services\CloudinaryService;
 use App\Services\DonHangService;
 use App\Services\MaGiamGiaService;
 use App\Support\AuraHelper;
@@ -22,6 +24,7 @@ class AdminController extends Controller
     public function __construct(
         private DonHangService $donHangService,
         private MaGiamGiaService $maGiamGiaService,
+        private CloudinaryService $cloudinaryService,
     ) {
     }
 
@@ -185,18 +188,38 @@ class AdminController extends Controller
     public function storeProduct(Request $request)
     {
         $validated = $this->validateProduct($request);
-        $tenAnh = AuraHelper::luuAnhUpload($request->file('anh'));
 
-        $sp = SanPham::create($validated + ['anh' => $tenAnh]);
+        try {
+            $tenAnh = $this->cloudinaryService->uploadAnh($request->file('anh'));
+            unset($validated['anh'], $validated['anh_phu']);
+            $sp = SanPham::create(array_merge($validated, ['anh' => $tenAnh]));
 
-        return redirect()->route('admin.index')
+            $thuTu = 1;
+            foreach ((array) $request->file('anh_phu', []) as $filePhu) {
+                if ($thuTu > 5) {
+                    break;
+                }
+                $duongDanPhu = $this->cloudinaryService->uploadAnh($filePhu);
+                if ($duongDanPhu !== null) {
+                    AnhSanPham::create([
+                        'san_pham_id' => $sp->id,
+                        'duong_dan'   => $duongDanPhu,
+                        'thu_tu'      => $thuTu++,
+                    ]);
+                }
+            }
+        } catch (RuntimeException $e) {
+            return back()->withInput()->withErrors(['anh' => $e->getMessage()]);
+        }
+
+        return redirect()->route('admin.index', ['tab' => 'san-pham'])
             ->with('flash', "Đã thêm sản phẩm mới #{$sp->id} ({$sp->ten}).");
     }
 
     public function editProduct(Request $request, ?int $id = null)
     {
         $spId = $id ?? filter_var($request->query('id', ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $sp = $spId ? SanPham::find($spId) : null;
+        $sp = $spId ? SanPham::with('anhs')->find($spId) : null;
         if ($sp === null) {
             abort(404);
         }
@@ -210,14 +233,36 @@ class AdminController extends Controller
         $sp = SanPham::findOrFail($id);
         $validated = $this->validateProduct($request, $sp->id);
 
-        $anhMoi = $sp->anh;
-        if ($request->hasFile('anh')) {
-            $anhMoi = AuraHelper::luuAnhUpload($request->file('anh')) ?? $sp->anh;
+        try {
+            $anhMoi = $sp->anh;
+            if ($request->hasFile('anh')) {
+                $anhMoi = $this->cloudinaryService->uploadAnh($request->file('anh')) ?? $sp->anh;
+            }
+
+            unset($validated['anh'], $validated['anh_phu']);
+            $sp->update(array_merge($validated, ['anh' => $anhMoi]));
+
+            $xoaIds = array_filter(array_map('intval', (array) $request->input('xoa_anh_phu', [])));
+            if (!empty($xoaIds)) {
+                AnhSanPham::where('san_pham_id', $sp->id)->whereIn('id', $xoaIds)->delete();
+            }
+
+            $thuTu = (int) AnhSanPham::where('san_pham_id', $sp->id)->max('thu_tu') + 1;
+            foreach ((array) $request->file('anh_phu', []) as $filePhu) {
+                $duongDanPhu = $this->cloudinaryService->uploadAnh($filePhu);
+                if ($duongDanPhu !== null) {
+                    AnhSanPham::create([
+                        'san_pham_id' => $sp->id,
+                        'duong_dan'   => $duongDanPhu,
+                        'thu_tu'      => $thuTu++,
+                    ]);
+                }
+            }
+        } catch (RuntimeException $e) {
+            return back()->withInput()->withErrors(['anh' => $e->getMessage()]);
         }
 
-        $sp->update($validated + ['anh' => $anhMoi]);
-
-        return redirect()->route('admin.index')
+        return redirect()->route('admin.index', ['tab' => 'san-pham'])
             ->with('flash', "Đã cập nhật sản phẩm #{$sp->id} ({$sp->ten}).");
     }
 
@@ -256,6 +301,8 @@ class AdminController extends Controller
             'kich_co'     => ['nullable', 'string', 'max:50'],
             'mau_sac'     => ['nullable', 'string', 'max:100'],
             'anh'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'anh_phu'     => ['nullable', 'array', 'max:5'],
+            'anh_phu.*'   => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'mo_ta'       => ['nullable', 'string', 'max:2000'],
         ], [
             'ten.required'         => 'Tên sản phẩm phải dài từ 2 – 200 ký tự',

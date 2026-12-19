@@ -8,6 +8,7 @@ use App\Models\NguoiDung;
 use App\Models\SanPham;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -212,5 +213,38 @@ class AuraStudioTest extends TestCase
             'mat_khau' => 'matkhaumoi99',
         ])->assertRedirect('/');
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_admin_can_create_product_with_cloudinary_multi_images(): void
+    {
+        config([
+            'services.cloudinary.cloud_name' => 'demo-cloud',
+            'services.cloudinary.api_key'    => 'demo-key',
+            'services.cloudinary.api_secret' => 'demo-secret',
+        ]);
+        Http::fake([
+            'https://api.cloudinary.com/*' => Http::sequence()
+                ->push(['secure_url' => 'https://res.cloudinary.com/demo-cloud/image/upload/v1/main.webp'], 200)
+                ->push(['secure_url' => 'https://res.cloudinary.com/demo-cloud/image/upload/v1/sub1.webp'], 200),
+        ]);
+
+        $admin = NguoiDung::where('email', 'admin@aurastudio.vn')->firstOrFail();
+
+        $this->actingAs($admin)->post('/quan-tri/san-pham/them', [
+            'ten'         => 'Áo Khoác Cloud Test',
+            'sku'         => 'AS-CLD-001',
+            'danh_muc_id' => 3,
+            'gioi_tinh'   => 'Unisex',
+            'gia'         => 890000,
+            'ton_kho'     => 15,
+            'kich_co'     => 'M,L',
+            'mau_sac'     => '#171717',
+            'anh'         => UploadedFile::fake()->image('main.jpg'),
+            'anh_phu'     => [UploadedFile::fake()->image('sub1.jpg')],
+        ])->assertRedirect(route('admin.index', ['tab' => 'san-pham']));
+
+        $sp = SanPham::with('anhs')->where('sku', 'AS-CLD-001')->firstOrFail();
+        $this->assertSame('https://res.cloudinary.com/demo-cloud/image/upload/v1/main.webp', $sp->urlAnh());
+        $this->assertCount(2, $sp->thuVienAnh());
     }
 }

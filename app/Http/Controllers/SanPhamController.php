@@ -60,7 +60,7 @@ class SanPhamController extends Controller
             abort(404);
         }
 
-        $sp = SanPham::with('danhMuc')->find($spId);
+        $sp = SanPham::with(['danhMuc', 'anhs'])->find($spId);
         if ($sp === null) {
             abort(404);
         }

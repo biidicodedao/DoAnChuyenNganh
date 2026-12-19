@@ -132,10 +132,18 @@ return new class extends Migration
 
             $table->index(['email', 'loai'], 'idx_otp_email_loai');
         });
+
+        Schema::create('anh_san_pham', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('san_pham_id')->constrained('san_pham')->cascadeOnDelete();
+            $table->string('duong_dan', 500);
+            $table->unsignedSmallInteger('thu_tu')->default(0);
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('anh_san_pham');
         Schema::dropIfExists('ma_otp');
         Schema::dropIfExists('ma_giam_gia');
         Schema::dropIfExists('giao_dich_sepay');

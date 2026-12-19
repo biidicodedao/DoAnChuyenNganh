@@ -17,7 +17,7 @@ class SecurityHeaders
             "default-src 'self'; "
             . "style-src 'self' https://fonts.googleapis.com; "
             . "font-src 'self' https://fonts.gstatic.com; "
-            . "img-src 'self' data: https://images.unsplash.com https://img.vietqr.io; "
+            . "img-src 'self' data: https:; "
             . "script-src 'self'; "
             . "connect-src 'self' https://provinces.open-api.vn; "
             . "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

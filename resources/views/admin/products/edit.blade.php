@@ -79,10 +79,31 @@
       </div>
 
       <div class="form-field">
-        <label for="anh">Đổi ảnh mới (tùy chọn)</label>
+        <label for="anh">Đổi ảnh chính mới (tùy chọn)</label>
         <input id="anh" type="file" name="anh" accept="image/jpeg,image/png,image/webp">
         @error('anh')<p class="field-error">{{ $message }}</p>@enderror
       </div>
+
+      <div class="form-field">
+        <label for="anh_phu">Thêm ảnh phụ nhiều góc (chọn tối đa 5 ảnh)</label>
+        <input id="anh_phu" type="file" name="anh_phu[]" accept="image/jpeg,image/png,image/webp" multiple>
+        @error('anh_phu')<p class="field-error">{{ $message }}</p>@enderror
+        @error('anh_phu.*')<p class="field-error">{{ $message }}</p>@enderror
+      </div>
+
+      @if ($sp->anhs->isNotEmpty())
+        <div class="form-field">
+          <label>Ảnh phụ hiện tại (tích để xóa)</label>
+          <div class="admin-actions">
+            @foreach ($sp->anhs as $anhPhu)
+              <label style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;">
+                <img src="{{ $anhPhu->urlAnh() }}" alt="Ảnh phụ" style="width:56px;height:68px;object-fit:cover;border:1px solid var(--line);border-radius:6px;">
+                <span><input type="checkbox" name="xoa_anh_phu[]" value="{{ $anhPhu->id }}"> Xóa</span>
+              </label>
+            @endforeach
+          </div>
+        </div>
+      @endif
 
       <div class="form-field">
         <label for="mo_ta">Mô tả sản phẩm</label>
