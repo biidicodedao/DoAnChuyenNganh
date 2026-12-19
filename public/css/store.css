@@ -1792,6 +1792,7 @@ textarea:focus-visible {
   .header-actions {
     order: 3;
     margin-left: auto;
+    position: static;
   }
 
   .main-nav {
@@ -1822,10 +1823,18 @@ textarea:focus-visible {
 
   .user-popover,
   .search-popover {
+    top: calc(100% + 8px);
     right: 12px;
     left: 12px;
     width: auto;
+    min-width: 0;
     max-width: calc(100vw - 24px);
+  }
+
+  .search-popover input {
+    flex: 1;
+    min-width: 0;
+    width: auto;
   }
 
   .page-container,
