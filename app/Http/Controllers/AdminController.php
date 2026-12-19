@@ -202,9 +202,6 @@ class AdminController extends Controller
 
             $thuTu = 1;
             foreach ((array) $request->file('anh_phu', []) as $filePhu) {
-                if ($thuTu > 5) {
-                    break;
-                }
                 $duongDanPhu = $this->cloudinaryService->uploadAnh($filePhu);
                 if ($duongDanPhu !== null) {
                     AnhSanPham::create([
@@ -313,7 +310,7 @@ class AdminController extends Controller
             'kich_co'     => ['nullable', 'string', 'max:50'],
             'mau_sac'     => ['nullable', 'string', 'max:100'],
             'anh'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'anh_phu'     => ['nullable', 'array', 'max:5'],
+            'anh_phu'     => ['nullable', 'array', 'max:20'],
             'anh_phu.*'   => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'mo_ta'       => ['nullable', 'string', 'max:2000'],
         ], [

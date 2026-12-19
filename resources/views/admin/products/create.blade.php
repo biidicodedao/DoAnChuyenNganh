@@ -56,15 +56,10 @@
         @error('ton_kho')<p class="field-error">{{ $message }}</p>@enderror
       </div>
 
-      <div class="form-field">
-        <label for="kich_co">Kích cỡ (cách nhau bởi dấu phẩy, để trống nếu không có size)</label>
-        <input id="kich_co" type="text" name="kich_co" value="{{ old('kich_co', 'S,M,L,XL') }}" placeholder="Để trống nếu là mũ / phụ kiện">
-      </div>
-
-      <div class="form-field">
-        <label for="mau_sac">Mã màu (cách nhau bởi dấu phẩy)</label>
-        <input id="mau_sac" type="text" name="mau_sac" value="{{ old('mau_sac', '#171717,#D7D0C6') }}">
-      </div>
+      @include('admin.products._variants', [
+        'giaTriSize' => old('kich_co', 'S,M,L,XL'),
+        'giaTriMau'  => old('mau_sac', '#171717,#D7D0C6'),
+      ])
 
       <div class="form-field">
         <label for="anh">Ảnh chính sản phẩm (JPG, PNG, WebP ≤ 2MB)</label>
@@ -81,14 +76,14 @@
       </div>
 
       <div class="form-field">
-        <label for="anh_phu">Ảnh phụ nhiều góc (tùy chọn, chọn tối đa 5 ảnh)</label>
+        <label for="anh_phu">Ảnh phụ nhiều góc (tùy chọn, chọn nhiều ảnh cùng lúc)</label>
         <label class="upload-dropzone" for="anh_phu">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
             <circle cx="8.5" cy="8.5" r="1.5" />
             <polyline points="21 15 16 10 5 21" />
           </svg>
-          <span class="upload-dropzone-text" data-default="Chọn nhiều ảnh phụ (tối đa 5 ảnh)">Chọn nhiều ảnh phụ (tối đa 5 ảnh)</span>
+          <span class="upload-dropzone-text" data-default="Chọn nhiều ảnh phụ từ thiết bị">Chọn nhiều ảnh phụ từ thiết bị</span>
           <input id="anh_phu" class="sr-only" type="file" name="anh_phu[]" accept="image/jpeg,image/png,image/webp" multiple data-upload-input>
         </label>
         @error('anh_phu')<p class="field-error">{{ $message }}</p>@enderror

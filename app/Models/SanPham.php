@@ -70,7 +70,7 @@ class SanPham extends Model implements JsonSerializable
         return '/' . $encoded;
     }
 
-    public function thuVienAnh(int $gioiHan = 6): array
+    public function thuVienAnh(int $gioiHan = 20): array
     {
         $chinh = $this->urlAnh();
         $ds = $chinh !== '' ? [$chinh] : [];

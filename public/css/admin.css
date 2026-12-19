@@ -431,6 +431,75 @@
 .upload-dropzone.has-file .upload-dropzone-text {
   color: var(--ink);
 }
+
+.picker-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.picker-pill,
+.color-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.picker-pill:hover,
+.color-chip:hover {
+  border-color: var(--ink);
+}
+
+.picker-pill.is-active,
+.color-chip.is-active {
+  background: var(--ink);
+  color: #ffffff;
+  border-color: var(--ink);
+}
+
+.color-chip-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
+}
+
+.color-chip.is-active .color-chip-dot {
+  border-color: rgba(255, 255, 255, 0.65);
+}
+
+.picker-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.picker-custom-row input[type="text"] {
+  max-width: 240px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.picker-custom-row input[type="color"] {
+  width: 38px;
+  height: 32px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  cursor: pointer;
+}
   border-color: #fecaca;
 }
 

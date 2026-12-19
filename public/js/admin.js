@@ -282,3 +282,103 @@ document.querySelectorAll('[data-upload-input]').forEach((input) => {
     }
   });
 });
+
+// 6. Bộ chọn Kích cỡ & Màu sắc dạng viên nang trực quan (không cần gõ thủ công)
+const sizePicker = document.querySelector('[data-size-picker]');
+const sizeHidden = document.getElementById('kich_co_hidden');
+const inputSizeMoi = document.getElementById('size-tuy-chinh');
+const btnThemSize = document.getElementById('btn-them-size');
+
+function syncSizes() {
+  if (!sizePicker || !sizeHidden) return;
+  const active = Array.from(sizePicker.querySelectorAll('.picker-pill.is-active'))
+    .map((btn) => btn.dataset.sizeVal)
+    .filter(Boolean);
+  sizeHidden.value = active.join(',');
+}
+
+if (sizePicker) {
+  sizePicker.addEventListener('click', (e) => {
+    const btn = e.target.closest('.picker-pill');
+    if (!btn) return;
+    btn.classList.toggle('is-active');
+    syncSizes();
+  });
+}
+
+if (btnThemSize && inputSizeMoi && sizePicker) {
+  btnThemSize.addEventListener('click', () => {
+    const val = inputSizeMoi.value.trim();
+    if (!val) return;
+    const existing = Array.from(sizePicker.querySelectorAll('.picker-pill'))
+      .find((b) => (b.dataset.sizeVal || '').toLowerCase() === val.toLowerCase());
+    if (existing) {
+      existing.classList.add('is-active');
+    } else {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'picker-pill is-active';
+      btn.dataset.sizeVal = val;
+      btn.textContent = val;
+      sizePicker.appendChild(btn);
+    }
+    inputSizeMoi.value = '';
+    syncSizes();
+  });
+}
+
+const colorPicker = document.querySelector('[data-color-picker]');
+const colorHidden = document.getElementById('mau_sac_hidden');
+const inputMauMoi = document.getElementById('mau-tuy-chinh');
+const btnThemMau = document.getElementById('btn-them-mau');
+
+function paintColorDots() {
+  if (!colorPicker) return;
+  colorPicker.querySelectorAll('.color-chip-dot[data-hex]').forEach((dot) => {
+    dot.style.backgroundColor = dot.dataset.hex;
+  });
+}
+
+function syncColors() {
+  if (!colorPicker || !colorHidden) return;
+  const active = Array.from(colorPicker.querySelectorAll('.color-chip.is-active'))
+    .map((btn) => btn.dataset.colorVal)
+    .filter(Boolean);
+  colorHidden.value = active.join(',');
+}
+
+if (colorPicker) {
+  paintColorDots();
+  colorPicker.addEventListener('click', (e) => {
+    const btn = e.target.closest('.color-chip');
+    if (!btn) return;
+    btn.classList.toggle('is-active');
+    syncColors();
+  });
+}
+
+if (btnThemMau && inputMauMoi && colorPicker) {
+  btnThemMau.addEventListener('click', () => {
+    const hex = (inputMauMoi.value || '').toUpperCase().trim();
+    if (!hex) return;
+    const existing = Array.from(colorPicker.querySelectorAll('.color-chip'))
+      .find((b) => (b.dataset.colorVal || '').toUpperCase() === hex);
+    if (existing) {
+      existing.classList.add('is-active');
+    } else {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'color-chip is-active';
+      btn.dataset.colorVal = hex;
+      const dot = document.createElement('span');
+      dot.className = 'color-chip-dot';
+      dot.dataset.hex = hex;
+      dot.style.backgroundColor = hex;
+      const txt = document.createElement('span');
+      txt.textContent = hex;
+      btn.append(dot, txt);
+      colorPicker.appendChild(btn);
+    }
+    syncColors();
+  });
+}
