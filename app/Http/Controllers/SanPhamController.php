@@ -12,8 +12,6 @@ class SanPhamController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
         $dm = filter_var($request->query('dm', ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $gtRaw = (string) $request->query('gt', '');
-        $gt = in_array($gtRaw, ['Women', 'Men', 'Unisex'], true) ? $gtRaw : '';
         $giaToiDa = filter_var($request->query('gia', ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $sx = (string) $request->query('sx', 'moi');
 
@@ -24,9 +22,6 @@ class SanPhamController extends Controller
         }
         if ($dm !== false) {
             $query->where('danh_muc_id', $dm);
-        }
-        if ($gt !== '') {
-            $query->where('gioi_tinh', $gt);
         }
         if ($giaToiDa !== false) {
             $query->where('gia', '<=', $giaToiDa);
@@ -52,7 +47,6 @@ class SanPhamController extends Controller
         $loc = [
             'q'        => $q,
             'dm'       => $dm,
-            'gt'       => $gt,
             'giaToiDa' => $giaToiDa,
         ];
 

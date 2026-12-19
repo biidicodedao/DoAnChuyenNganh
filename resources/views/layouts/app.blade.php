@@ -109,8 +109,6 @@
         <div>
           <p class="footer-label">Mua sắm</p>
           <a href="{{ route('san-pham.index') }}">Tất cả sản phẩm</a>
-          <a href="{{ route('san-pham.index', ['gt' => 'Women']) }}">Thời trang Nữ</a>
-          <a href="{{ route('san-pham.index', ['gt' => 'Men']) }}">Thời trang Nam</a>
           <a href="{{ route('gio-hang.index') }}">Giỏ hàng</a>
         </div>
         <div>

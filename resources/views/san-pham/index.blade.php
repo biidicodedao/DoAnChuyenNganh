@@ -29,14 +29,6 @@
         @endforeach
       </select>
 
-      <label class="sr-only" for="filter-gt">Giới tính</label>
-      <select id="filter-gt" name="gt">
-        <option value="">Mọi giới tính</option>
-        @foreach (['Women', 'Men', 'Unisex'] as $gtOpt)
-          <option value="{{ $gtOpt }}" @selected($loc['gt'] === $gtOpt)>{{ $gtOpt }}</option>
-        @endforeach
-      </select>
-
       <label class="sr-only" for="filter-gia">Giá tối đa</label>
       <select id="filter-gia" name="gia">
         <option value="">Mọi mức giá</option>
