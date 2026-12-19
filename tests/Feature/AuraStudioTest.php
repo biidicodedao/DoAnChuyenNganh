@@ -114,7 +114,19 @@ class AuraStudioTest extends TestCase
 
         $sp->refresh();
         $this->assertSame($stockBefore - 3, $sp->ton_kho);
-        $this->assertTrue(MaGiamGia::where('ma', 'TEST10')->firstOrFail()->da_su_dung);
+        $this->assertSame(1, MaGiamGia::where('ma', 'TEST10')->firstOrFail()->so_luot_da_dung);
+
+        // Same user cannot reuse TEST10
+        $this->actingAs($customer)->postJson('/api/kiem-tra-ma-giam', ['ma' => 'TEST10'])
+            ->assertStatus(422);
+
+        // Another user CAN use TEST10 once
+        $otherUser = NguoiDung::where('email', 'an@aurastudio.vn')->firstOrFail();
+        $this->actingAs($otherUser)->postJson('/api/gio-hang', [
+            'id' => $sp->id, 'sl' => 1, 'kich_co' => 'M', 'mau_sac' => '#171717',
+        ])->assertOk();
+        $this->actingAs($otherUser)->postJson('/api/kiem-tra-ma-giam', ['ma' => 'TEST10'])
+            ->assertOk();
 
         $donId = \App\Models\DonHang::orderByDesc('id')->firstOrFail()->id;
 

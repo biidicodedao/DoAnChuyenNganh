@@ -6,6 +6,7 @@ use App\Models\ChiTietDon;
 use App\Models\DonHang;
 use App\Models\MaGiamGia;
 use App\Models\SanPham;
+use App\Models\SuDungMaGiam;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -43,10 +44,12 @@ class DonHangService
             $soTienGiam = 0;
             $tongThanhToan = $tongTien;
 
+            $couponObj = null;
             if ($maGiamRaw !== '') {
-                $kqMa = $this->maGiamGiaService->kiemTra($maGiamRaw, $tongTien, true);
-                $maGiamDung = $kqMa['coupon']->ma;
-                $maGiamId = (int) $kqMa['coupon']->id;
+                $kqMa = $this->maGiamGiaService->kiemTra($maGiamRaw, $tongTien, true, $uid);
+                $couponObj = $kqMa['coupon'];
+                $maGiamDung = $couponObj->ma;
+                $maGiamId = (int) $couponObj->id;
                 $soTienGiam = $kqMa['so_tien_giam'];
                 $tongThanhToan = $kqMa['tong_sau_giam'];
             }
@@ -66,17 +69,23 @@ class DonHangService
                 'tong_tien'     => $tongThanhToan,
             ]);
 
-            if ($maGiamId !== null) {
-                $updated = MaGiamGia::where('id', $maGiamId)
-                    ->where('da_su_dung', false)
-                    ->update([
-                        'da_su_dung'   => true,
-                        'don_hang_id'  => $donHang->id,
-                        'ngay_su_dung' => now(),
-                    ]);
-                if ($updated !== 1) {
-                    throw new RuntimeException('Mã giảm giá vừa được sử dụng.');
-                }
+            if ($maGiamId !== null && $couponObj !== null) {
+                SuDungMaGiam::create([
+                    'ma_giam_gia_id' => $maGiamId,
+                    'nguoi_dung_id'  => $uid,
+                    'don_hang_id'    => $donHang->id,
+                    'ngay_su_dung'   => now(),
+                ]);
+
+                $luotMoi = (int) $couponObj->so_luot_da_dung + 1;
+                $daHetLuot = $couponObj->gioi_han_luot !== null && $luotMoi >= (int) $couponObj->gioi_han_luot;
+
+                MaGiamGia::where('id', $maGiamId)->update([
+                    'so_luot_da_dung' => $luotMoi,
+                    'da_su_dung'      => $daHetLuot,
+                    'don_hang_id'     => $donHang->id,
+                    'ngay_su_dung'    => now(),
+                ]);
             }
 
             foreach ($gioHang as $muc) {
@@ -153,13 +162,28 @@ class DonHangService
             }
 
             if (!empty($don->ma_giam_gia)) {
-                MaGiamGia::where('don_hang_id', $don->id)
-                    ->where('da_su_dung', true)
-                    ->update([
-                        'da_su_dung'   => false,
-                        'don_hang_id'  => null,
-                        'ngay_su_dung' => null,
-                    ]);
+                $suDung = SuDungMaGiam::where('don_hang_id', $don->id)->first();
+                if ($suDung !== null) {
+                    $coupon = MaGiamGia::where('id', $suDung->ma_giam_gia_id)->lockForUpdate()->first();
+                    $suDung->delete();
+                    if ($coupon !== null) {
+                        $luotMoi = max(0, (int) $coupon->so_luot_da_dung - 1);
+                        $coupon->so_luot_da_dung = $luotMoi;
+                        $coupon->da_su_dung = $coupon->gioi_han_luot !== null && $luotMoi >= (int) $coupon->gioi_han_luot;
+                        if ($coupon->don_hang_id === $don->id) {
+                            $coupon->don_hang_id = null;
+                        }
+                        $coupon->save();
+                    }
+                } else {
+                    MaGiamGia::where('don_hang_id', $don->id)
+                        ->where('da_su_dung', true)
+                        ->update([
+                            'da_su_dung'   => false,
+                            'don_hang_id'  => null,
+                            'ngay_su_dung' => null,
+                        ]);
+                }
             }
 
             $don->trang_thai = 'Cancelled';

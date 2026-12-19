@@ -113,11 +113,23 @@ return new class extends Migration
             $table->unsignedInteger('gia_tri');
             $table->unsignedInteger('giam_toi_da')->nullable();
             $table->unsignedInteger('don_toi_thieu')->default(0);
+            $table->unsignedInteger('gioi_han_luot')->nullable();
+            $table->unsignedInteger('so_luot_da_dung')->default(0);
             $table->boolean('da_su_dung')->default(false);
             $table->foreignId('don_hang_id')->nullable()->constrained('don_hang')->nullOnDelete();
             $table->date('ngay_het_han')->nullable();
             $table->dateTime('ngay_tao')->useCurrent();
             $table->dateTime('ngay_su_dung')->nullable();
+        });
+
+        Schema::create('su_dung_ma_giam', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('ma_giam_gia_id')->constrained('ma_giam_gia')->cascadeOnDelete();
+            $table->foreignId('nguoi_dung_id')->constrained('nguoi_dung')->cascadeOnDelete();
+            $table->foreignId('don_hang_id')->nullable()->constrained('don_hang')->nullOnDelete();
+            $table->dateTime('ngay_su_dung')->useCurrent();
+
+            $table->unique(['ma_giam_gia_id', 'nguoi_dung_id'], 'uq_ma_giam_nguoi_dung');
         });
 
         Schema::create('ma_otp', function (Blueprint $table) {
@@ -145,6 +157,7 @@ return new class extends Migration
     {
         Schema::dropIfExists('anh_san_pham');
         Schema::dropIfExists('ma_otp');
+        Schema::dropIfExists('su_dung_ma_giam');
         Schema::dropIfExists('ma_giam_gia');
         Schema::dropIfExists('giao_dich_sepay');
         Schema::dropIfExists('dang_nhap_sai');

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\MaGiamGia;
+use App\Models\SuDungMaGiam;
 use App\Support\AuraHelper;
 use RuntimeException;
 
@@ -34,7 +35,7 @@ class MaGiamGiaService
         return max(0, min($giam, $tongTienHang));
     }
 
-    public function kiemTra(string $maInput, int $tongTienHang, bool $khoaDong = false): array
+    public function kiemTra(string $maInput, int $tongTienHang, bool $khoaDong = false, ?int $nguoiDungId = null): array
     {
         $ma = $this->chuanHoa($maInput);
         if ($ma === '') {
@@ -50,8 +51,11 @@ class MaGiamGiaService
         if ($coupon === null) {
             throw new RuntimeException('Mã giảm giá không tồn tại.');
         }
-        if ($coupon->da_su_dung) {
-            throw new RuntimeException('Mã giảm giá này đã được sử dụng.');
+        if ($coupon->da_su_dung || ($coupon->gioi_han_luot !== null && $coupon->so_luot_da_dung >= $coupon->gioi_han_luot)) {
+            throw new RuntimeException('Mã giảm giá này đã hết lượt sử dụng.');
+        }
+        if ($nguoiDungId !== null && SuDungMaGiam::where('ma_giam_gia_id', $coupon->id)->where('nguoi_dung_id', $nguoiDungId)->exists()) {
+            throw new RuntimeException('Tài khoản của bạn đã sử dụng mã giảm giá này rồi.');
         }
         if (!empty($coupon->ngay_het_han) && $coupon->ngay_het_han < date('Y-m-d')) {
             throw new RuntimeException('Mã giảm giá đã hết hạn sử dụng.');

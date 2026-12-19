@@ -261,7 +261,7 @@
 
   @elseif ($tab === 'ma-giam-gia')
     <section class="admin-card">
-      <h2>Tạo mã giảm giá mới (dùng 1 lần)</h2>
+      <h2>Tạo mã giảm giá mới</h2>
       <form class="coupon-admin-form" method="post" action="{{ route('admin.ma-giam-gia.store') }}">
         @csrf
         <div class="checkout-row-2">
@@ -270,32 +270,39 @@
             <input id="mg-ma" type="text" name="ma" placeholder="VD: VIP2026 hoặc để trống" maxlength="32">
           </div>
           <div class="form-field">
+            <label for="mg-phamvi">Phạm vi sử dụng</label>
+            <select id="mg-phamvi" name="pham_vi">
+              <option value="moi_nguoi">Mỗi tài khoản dùng 1 lần (nhiều người)</option>
+              <option value="mot_nguoi">Chỉ 1 người dùng duy nhất (1 lượt)</option>
+            </select>
+          </div>
+        </div>
+        <div class="checkout-row-2">
+          <div class="form-field">
             <label for="mg-loai">Loại giảm</label>
             <select id="mg-loai" name="loai">
               <option value="phan_tram">Theo phần trăm (%)</option>
               <option value="so_tien">Số tiền cố định (VNĐ)</option>
             </select>
           </div>
-        </div>
-        <div class="checkout-row-2">
           <div class="form-field">
             <label for="mg-giatri">Giá trị giảm (% hoặc VNĐ) *</label>
             <input id="mg-giatri" type="number" name="gia_tri" min="1" placeholder="VD: 10 (cho 10%) hoặc 50000" required>
           </div>
+        </div>
+        <div class="checkout-row-2">
           <div class="form-field">
             <label for="mg-toida">Giảm tối đa (VNĐ, nếu giảm %)</label>
             <input id="mg-toida" type="number" name="giam_toi_da" min="1000" step="1000" placeholder="Tùy chọn, VD: 100000">
           </div>
-        </div>
-        <div class="checkout-row-2">
           <div class="form-field">
             <label for="mg-toithieu">Đơn hàng tối thiểu (VNĐ)</label>
             <input id="mg-toithieu" type="number" name="don_toi_thieu" min="0" step="1000" value="0">
           </div>
-          <div class="form-field">
-            <label for="mg-hethan">Hạn sử dụng (tùy chọn)</label>
-            <input id="mg-hethan" type="date" name="ngay_het_han">
-          </div>
+        </div>
+        <div class="form-field">
+          <label for="mg-hethan">Hạn sử dụng (tùy chọn)</label>
+          <input id="mg-hethan" type="date" name="ngay_het_han">
         </div>
         <button type="submit" class="primary-button">+ Tạo mã giảm giá</button>
       </form>
@@ -332,14 +339,16 @@
                 <td>{{ \App\Support\AuraHelper::vnd($mg->don_toi_thieu) }}</td>
                 <td>{{ !empty($mg->ngay_het_han) ? $mg->ngay_het_han : 'Không giới hạn' }}</td>
                 <td>
-                  @if ($mg->da_su_dung)
-                    <span class="badge badge-red">Đã dùng{{ $mg->donHang ? ' (#' . $mg->donHang->ma_don . ')' : '' }}</span>
+                  @if ($mg->da_su_dung || ($mg->gioi_han_luot !== null && $mg->so_luot_da_dung >= $mg->gioi_han_luot))
+                    <span class="badge badge-red">Hết lượt ({{ $mg->so_luot_da_dung }}/{{ $mg->gioi_han_luot ?? 1 }})</span>
+                  @elseif ($mg->gioi_han_luot === null)
+                    <span class="badge badge-green">Mỗi người 1 lần (đã dùng: {{ $mg->so_luot_da_dung }})</span>
                   @else
-                    <span class="badge badge-green">Chưa dùng</span>
+                    <span class="badge badge-green">Chưa dùng (0/1)</span>
                   @endif
                 </td>
                 <td>
-                  @if (!$mg->da_su_dung)
+                  @if ($mg->so_luot_da_dung === 0 && !$mg->da_su_dung)
                     <form class="inline-form" method="post" action="{{ route('admin.ma-giam-gia.destroy') }}">
                       @csrf
                       <input type="hidden" name="ma_id" value="{{ $mg->id }}">

@@ -142,6 +142,8 @@ class AdminController extends Controller
         $giamToiDa = filter_var($request->input('giam_toi_da', ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1000]]);
         $donToiThieu = filter_var($request->input('don_toi_thieu', '0'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'default' => 0]]);
         $ngayHetHan = trim((string) $request->input('ngay_het_han', ''));
+        $phamVi = (string) $request->input('pham_vi', 'moi_nguoi');
+        $gioiHanLuot = $phamVi === 'mot_nguoi' ? 1 : null;
 
         if (!preg_match('/^[A-Z0-9_-]{3,32}$/', $ma)) {
             $flash = 'Mã giảm giá chỉ gồm chữ in hoa, số, dấu - hoặc _ (3–32 ký tự).';
@@ -157,9 +159,11 @@ class AdminController extends Controller
                     'gia_tri'       => $giaTri,
                     'giam_toi_da'   => ($loai === 'phan_tram' && $giamToiDa !== false) ? $giamToiDa : null,
                     'don_toi_thieu' => $donToiThieu,
+                    'gioi_han_luot' => $gioiHanLuot,
                     'ngay_het_han'  => $ngayHetHan !== '' ? $ngayHetHan : null,
                 ]);
-                $flash = "Đã tạo mã giảm giá $ma (chỉ dùng 1 lần).";
+                $moTa = $gioiHanLuot === 1 ? 'chỉ 1 người dùng duy nhất' : 'mỗi tài khoản dùng 1 lần';
+                $flash = "Đã tạo mã giảm giá $ma ($moTa).";
             } catch (QueryException) {
                 $flash = 'Mã giảm giá này đã tồn tại, hãy chọn mã khác.';
             }
@@ -172,8 +176,8 @@ class AdminController extends Controller
     {
         $maId = filter_var($request->input('ma_id', ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($maId !== false) {
-            $deleted = MaGiamGia::where('id', $maId)->where('da_su_dung', false)->delete();
-            $flash = $deleted === 1 ? 'Đã xóa mã giảm giá.' : 'Không thể xóa mã đã được sử dụng.';
+            $deleted = MaGiamGia::where('id', $maId)->where('so_luot_da_dung', 0)->where('da_su_dung', false)->delete();
+            $flash = $deleted === 1 ? 'Đã xóa mã giảm giá.' : 'Không thể xóa mã đã có người sử dụng.';
             return redirect()->route('admin.index', ['tab' => 'ma-giam-gia'])->with('flash', $flash);
         }
         return redirect()->route('admin.index', ['tab' => 'ma-giam-gia']);

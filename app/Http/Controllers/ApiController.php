@@ -139,7 +139,7 @@ class ApiController extends Controller
         }
 
         try {
-            $kq = $this->maGiamGiaService->kiemTra($ma, $tong, false);
+            $kq = $this->maGiamGiaService->kiemTra($ma, $tong, false, (int) $request->user()->id);
             return response()->json([
                 'ok'            => true,
                 'ma'            => $kq['coupon']->ma,
