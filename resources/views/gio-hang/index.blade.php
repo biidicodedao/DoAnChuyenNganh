@@ -50,7 +50,7 @@
                   <strong>{{ $sp->ten }}</strong>
                 </a>
               </td>
-              <td>@if($muc['kich_co'] !== '')Size: {{ $muc['kich_co'] }} · @endifMàu: {{ \App\Support\AuraHelper::tenMau($muc['mau_sac']) }}</td>
+              <td>@if($muc['kich_co'] !== '')Size: {{ $muc['kich_co'] }} · @endif Màu: {{ \App\Support\AuraHelper::tenMau($muc['mau_sac']) }}</td>
               <td>{{ \App\Support\AuraHelper::vnd($sp->gia) }}</td>
               <td>
                 <div class="qty-pill" aria-label="Điều chỉnh số lượng">
