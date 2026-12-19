@@ -585,6 +585,8 @@ textarea:focus-visible {
 .swatch-ecru { background: #eeeae2; }
 .swatch-taupe { background: #827769; }
 .swatch-brown { background: #5b5048; }
+.swatch-gray { background: #6b7280; }
+.swatch-charcoal { background: #404040; }
 
 /* PAGINATION */
 .pagination {

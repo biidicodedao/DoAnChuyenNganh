@@ -10,7 +10,7 @@
     '#827769' => 'Nâu đất',
     '#5B5048' => 'Nâu đậm',
     '#C2B7A3' => 'Khaki',
-    '#252525' => 'Xám than',
+    '#6B7280' => 'Xám',
   ];
   $mauHienTai = array_values(array_filter(array_map(fn($c) => strtoupper(trim($c)), explode(',', (string) $giaTriMau))));
 @endphp

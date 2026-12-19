@@ -63,7 +63,7 @@
                          value="{{ $mau }}"
                          data-color-name="{{ $tenM }}"
                          @checked($idx === 0)>
-                  <span class="color-swatch-box {{ \App\Support\AuraHelper::lopMau($mau) }}" title="{{ $tenM }}"></span>
+                  <span class="color-swatch-box {{ \App\Support\AuraHelper::lopMau($mau) }}" data-hex="{{ $mau }}" title="{{ $tenM }}"></span>
                 </label>
               @endforeach
             </div>

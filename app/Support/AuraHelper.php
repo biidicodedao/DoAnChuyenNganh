@@ -20,19 +20,25 @@ class AuraHelper
             '#EEEAE2', '#E9E7E1', '#E6E1D8' => 'swatch-ecru',
             '#827769', '#8C8175', '#867A6E' => 'swatch-taupe',
             '#5B5048' => 'swatch-brown',
+            '#6B7280', '#808080', '#9CA3AF' => 'swatch-gray',
+            '#252525' => 'swatch-charcoal',
             default => 'swatch-dark',
         };
     }
 
     public static function tenMau(string $hex): string
     {
-        return match (strtoupper(trim($hex))) {
+        $chuan = strtoupper(trim($hex));
+        return match ($chuan) {
             '#D7D0C6', '#DAD4CA' => 'Warm Stone',
             '#C2B7A3', '#B5A999' => 'Oatmeal',
             '#EEEAE2', '#E9E7E1', '#E6E1D8' => 'White',
             '#827769', '#8C8175', '#867A6E' => 'Taupe',
             '#5B5048' => 'Earthy Brown',
-            default => 'Black',
+            '#6B7280', '#808080', '#9CA3AF' => 'Gray',
+            '#252525' => 'Charcoal',
+            '#171717', '#000000', '' => 'Black',
+            default => $chuan,
         };
     }
 

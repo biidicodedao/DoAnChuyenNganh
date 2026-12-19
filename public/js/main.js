@@ -91,3 +91,10 @@ document.addEventListener('keydown', (e) => {
     }
   }
 });
+
+// Tô màu thực tế cho các ô chọn màu tùy chỉnh (CSP-safe)
+document.querySelectorAll('.color-swatch-box[data-hex]').forEach((el) => {
+  if (el.dataset.hex) {
+    el.style.backgroundColor = el.dataset.hex;
+  }
+});
