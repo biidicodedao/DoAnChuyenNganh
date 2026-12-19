@@ -397,6 +397,40 @@
     min-width: 0;
   }
 }
+
+.upload-dropzone {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.upload-dropzone:hover {
+  border-color: var(--ink);
+  background: var(--paper);
+}
+
+.upload-dropzone svg {
+  flex-shrink: 0;
+  color: var(--ink);
+}
+
+.upload-dropzone-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+.upload-dropzone.has-file .upload-dropzone-text {
+  color: var(--ink);
+}
   border-color: #fecaca;
 }
 

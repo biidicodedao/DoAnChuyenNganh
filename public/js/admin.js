@@ -261,3 +261,24 @@ document.addEventListener('click', async (e) => {
     btn.disabled = false;
   }
 });
+
+// 5. Hiển thị tên ảnh đã chọn trên khung upload tùy biến
+document.querySelectorAll('[data-upload-input]').forEach((input) => {
+  input.addEventListener('change', () => {
+    const zone = input.closest('.upload-dropzone');
+    const label = zone?.querySelector('.upload-dropzone-text');
+    if (!zone || !label) return;
+
+    const files = Array.from(input.files || []);
+    if (files.length === 0) {
+      zone.classList.remove('has-file');
+      label.textContent = label.dataset.default || 'Chọn ảnh';
+    } else if (files.length === 1) {
+      zone.classList.add('has-file');
+      label.textContent = `Đã chọn: ${files[0].name}`;
+    } else {
+      zone.classList.add('has-file');
+      label.textContent = `Đã chọn ${files.length} ảnh: ${files.map((f) => f.name).join(', ')}`;
+    }
+  });
+});

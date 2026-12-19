@@ -195,6 +195,9 @@ class AdminController extends Controller
             if (empty($validated['sku'])) {
                 $validated['sku'] = 'AS-' . strtoupper(bin2hex(random_bytes(4)));
             }
+            if (empty($validated['gioi_tinh'])) {
+                $validated['gioi_tinh'] = 'Unisex';
+            }
             $sp = SanPham::create(array_merge($validated, ['anh' => $tenAnh]));
 
             $thuTu = 1;
@@ -245,6 +248,9 @@ class AdminController extends Controller
             unset($validated['anh'], $validated['anh_phu']);
             if (empty($validated['sku'])) {
                 $validated['sku'] = $sp->sku;
+            }
+            if (empty($validated['gioi_tinh'])) {
+                $validated['gioi_tinh'] = $sp->gioi_tinh ?: 'Unisex';
             }
             $sp->update(array_merge($validated, ['anh' => $anhMoi]));
 
@@ -301,7 +307,7 @@ class AdminController extends Controller
             'ten'         => ['required', 'string', 'min:2', 'max:200'],
             'sku'         => ['nullable', 'string', 'max:40', Rule::unique('san_pham', 'sku')->ignore($ignoreId)],
             'danh_muc_id' => ['required', 'integer', 'exists:danh_muc,id'],
-            'gioi_tinh'   => ['required', 'string', Rule::in(['Women', 'Men', 'Unisex'])],
+            'gioi_tinh'   => ['nullable', 'string', Rule::in(['Women', 'Men', 'Unisex'])],
             'gia'         => ['required', 'integer', 'min:1000'],
             'ton_kho'     => ['required', 'integer', 'min:0', 'max:9999'],
             'kich_co'     => ['nullable', 'string', 'max:50'],

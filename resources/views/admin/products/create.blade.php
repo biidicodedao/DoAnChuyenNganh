@@ -8,6 +8,10 @@
   <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
 @endpush
 
+@push('scripts')
+  <script type="module" src="{{ asset('js/admin.js') }}"></script>
+@endpush
+
 @section('content')
 <main class="admin-wrap">
   <div class="admin-top">
@@ -41,16 +45,6 @@
       </div>
 
       <div class="form-field">
-        <label for="gioi_tinh">Giới tính *</label>
-        <select id="gioi_tinh" name="gioi_tinh">
-          @foreach (['Women', 'Men', 'Unisex'] as $gt)
-            <option value="{{ $gt }}" @selected(old('gioi_tinh', 'Women') === $gt)>{{ $gt }}</option>
-          @endforeach
-        </select>
-        @error('gioi_tinh')<p class="field-error">{{ $message }}</p>@enderror
-      </div>
-
-      <div class="form-field">
         <label for="gia">Giá bán (VNĐ, ≥ 1000) *</label>
         <input id="gia" type="number" name="gia" value="{{ old('gia', '') }}" min="1000" required>
         @error('gia')<p class="field-error">{{ $message }}</p>@enderror
@@ -74,13 +68,29 @@
 
       <div class="form-field">
         <label for="anh">Ảnh chính sản phẩm (JPG, PNG, WebP ≤ 2MB)</label>
-        <input id="anh" type="file" name="anh" accept="image/jpeg,image/png,image/webp">
+        <label class="upload-dropzone" for="anh">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <span class="upload-dropzone-text" data-default="Tải ảnh chính lên từ thiết bị">Tải ảnh chính lên từ thiết bị</span>
+          <input id="anh" class="sr-only" type="file" name="anh" accept="image/jpeg,image/png,image/webp" data-upload-input>
+        </label>
         @error('anh')<p class="field-error">{{ $message }}</p>@enderror
       </div>
 
       <div class="form-field">
         <label for="anh_phu">Ảnh phụ nhiều góc (tùy chọn, chọn tối đa 5 ảnh)</label>
-        <input id="anh_phu" type="file" name="anh_phu[]" accept="image/jpeg,image/png,image/webp" multiple>
+        <label class="upload-dropzone" for="anh_phu">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
+          </svg>
+          <span class="upload-dropzone-text" data-default="Chọn nhiều ảnh phụ (tối đa 5 ảnh)">Chọn nhiều ảnh phụ (tối đa 5 ảnh)</span>
+          <input id="anh_phu" class="sr-only" type="file" name="anh_phu[]" accept="image/jpeg,image/png,image/webp" multiple data-upload-input>
+        </label>
         @error('anh_phu')<p class="field-error">{{ $message }}</p>@enderror
         @error('anh_phu.*')<p class="field-error">{{ $message }}</p>@enderror
       </div>

@@ -233,7 +233,6 @@ class AuraStudioTest extends TestCase
         $this->actingAs($admin)->post('/quan-tri/san-pham/them', [
             'ten'         => 'Áo Khoác Cloud Test',
             'danh_muc_id' => 3,
-            'gioi_tinh'   => 'Unisex',
             'gia'         => 890000,
             'ton_kho'     => 15,
             'kich_co'     => 'M,L',
