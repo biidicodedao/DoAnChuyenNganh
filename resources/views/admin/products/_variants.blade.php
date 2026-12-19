@@ -43,7 +43,7 @@
       @if (!array_key_exists($hex, $mauMacDinh))
         <button type="button" class="color-chip is-active" data-color-val="{{ $hex }}">
           <span class="color-chip-dot" data-hex="{{ $hex }}"></span>
-          <span>{{ $hex }}</span>
+          <span>{{ \App\Support\AuraHelper::tenMau($hex) }}</span>
         </button>
       @endif
     @endforeach

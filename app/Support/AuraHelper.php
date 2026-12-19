@@ -29,17 +29,79 @@ class AuraHelper
     public static function tenMau(string $hex): string
     {
         $chuan = strtoupper(trim($hex));
-        return match ($chuan) {
-            '#D7D0C6', '#DAD4CA' => 'Warm Stone',
-            '#C2B7A3', '#B5A999' => 'Oatmeal',
-            '#EEEAE2', '#E9E7E1', '#E6E1D8' => 'White',
-            '#827769', '#8C8175', '#867A6E' => 'Taupe',
-            '#5B5048' => 'Earthy Brown',
-            '#6B7280', '#808080', '#9CA3AF' => 'Gray',
-            '#252525' => 'Charcoal',
-            '#171717', '#000000', '' => 'Black',
-            default => $chuan,
+        $coSan = match ($chuan) {
+            '#D7D0C6', '#DAD4CA' => 'Be đá',
+            '#C2B7A3', '#B5A999' => 'Khaki',
+            '#EEEAE2', '#E9E7E1', '#E6E1D8' => 'Kem',
+            '#FFFFFF', '#FFF' => 'Trắng',
+            '#827769', '#8C8175', '#867A6E' => 'Nâu đất',
+            '#5B5048' => 'Nâu đậm',
+            '#6B7280', '#808080', '#9CA3AF', '#ADB0B8' => 'Xám',
+            '#252525' => 'Xám than',
+            '#171717', '#000000', '' => 'Đen',
+            default => null,
         };
+        if ($coSan !== null) {
+            return $coSan;
+        }
+        return self::doanTenMauTiengViet($chuan);
+    }
+
+    private static function doanTenMauTiengViet(string $hex): string
+    {
+        if (!preg_match('/^#([A-F0-9]{6})$/', $hex, $m)) {
+            return $hex !== '' ? $hex : 'Đen';
+        }
+        $r = hexdec(substr($m[1], 0, 2)) / 255;
+        $g = hexdec(substr($m[1], 2, 2)) / 255;
+        $b = hexdec(substr($m[1], 4, 2)) / 255;
+
+        $max = max($r, $g, $b);
+        $min = min($r, $g, $b);
+        $l = ($max + $min) / 2;
+        $d = $max - $min;
+
+        if ($d < 0.08) {
+            if ($l < 0.18) {
+                return 'Đen';
+            }
+            if ($l > 0.88) {
+                return 'Trắng';
+            }
+            return 'Xám';
+        }
+
+        $s = $l > 0.5 ? $d / (2 - $max - $min) : $d / ($max + $min);
+        if ($s < 0.15) {
+            return $l > 0.7 ? 'Xám nhạt' : 'Xám';
+        }
+
+        $h = match ($max) {
+            $r => (($g - $b) / $d) + ($g < $b ? 6 : 0),
+            $g => (($b - $r) / $d) + 2,
+            default => (($r - $g) / $d) + 4,
+        };
+        $deg = $h * 60;
+
+        if ($deg < 18 || $deg >= 340) {
+            return $l > 0.65 ? 'Hồng' : 'Đỏ';
+        }
+        if ($deg < 42) {
+            return $l < 0.38 ? 'Nâu' : 'Cam';
+        }
+        if ($deg < 70) {
+            return 'Vàng';
+        }
+        if ($deg < 165) {
+            return 'Xanh lá';
+        }
+        if ($deg < 255) {
+            return $l < 0.35 ? 'Xanh navy' : 'Xanh dương';
+        }
+        if ($deg < 305) {
+            return 'Tím';
+        }
+        return 'Hồng';
     }
 
     public static function vietQrInfo(): array
